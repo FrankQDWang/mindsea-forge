@@ -7,13 +7,13 @@ side cross up foe
 turn unit side
 cruise num 15
 swing scale turn cruise
-five num 5
-gap minus range five
+orbit num 7
+gap minus range orbit
 two num 2
 lean mul gap two
 inward scale toward lean
 wheel add swing inward
-speed num 25
+speed num 20
 rush scale toward speed
 cut add rush drift
 half num 0.45

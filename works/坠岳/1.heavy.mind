@@ -18,7 +18,7 @@ slam add rush drift
 height dot foe up
 enough num -5
 high_up lt height enough
-half num 0.55
+half num 0.3
 rich lt half qi
 top both high_up rich
 touch num 1.3

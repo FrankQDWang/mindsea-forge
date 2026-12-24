@@ -44,8 +44,8 @@ def run(*args):
 # Loadouts -------------------------------------------------------------------------------
 
 def loadout(name):
-    """A path, or a name looked up in works, sparring and the game's folder."""
-    for p in (Path(name), ROOT / "works" / name, ROOT / "sparring" / name, GAME / name):
+    """A path, or a name looked up in works, sparring, the game's folder and the engine's own test kits."""
+    for p in (Path(name), ROOT / "works" / name, ROOT / "sparring" / name, GAME / name, ROOT / "core/Tests~/Loadouts" / name):
         if p.is_dir() and any(p.glob("*.mind")):
             return p.resolve()
     stop(f"找不到配置 {name}")
