@@ -1,0 +1,4 @@
+1 竹青
+spell 掌
+talisman1 风
+talisman2 御

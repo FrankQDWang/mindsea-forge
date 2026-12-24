@@ -1,0 +1,4 @@
+1 月轮
+spell 焰
+talisman1 风
+talisman2 火

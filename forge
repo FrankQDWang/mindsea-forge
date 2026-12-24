@@ -69,10 +69,30 @@ def habits(path):
         yield "缺少 note.md：第一行写“# 名字”，下面一两句介绍整套"
 
 
+def looks(path):
+    """Part names and looks that the game would silently ignore. The list is a copy of the game's own."""
+    known = {tuple(l.split()[:2]) for l in (ROOT / "docs/外观.txt").read_text().splitlines() if l.strip() and not l.startswith("#")}
+    kinds = {}
+    for f in path.glob("*.mind"):
+        part, *rest = f.name.split(".")
+        kinds[part] = "talisman" if part.startswith("talisman") else "spell" if part == "spell" else rest[0]
+    kinds.pop("body", None)
+    file = path / "looks.txt"
+    lines = [l.split() for l in file.read_text().splitlines() if l.strip()] if file.exists() else []
+    for l in lines:
+        if len(l) != 2 or l[0] not in kinds:
+            yield f"looks.txt：看不懂“{' '.join(l)}”，写法是“部件 外观名”，部件有 {' '.join(sorted(kinds))}"
+        elif (kinds[l[0]], l[1]) not in known:
+            yield f"looks.txt：{l[0]} 没有叫“{l[1]}”的外观，可选：{' '.join(n for k, n in sorted(known) if k == kinds[l[0]])}"
+    missing = sorted(set(kinds) - {l[0] for l in lines if l})
+    if missing:
+        yield f"looks.txt：{' '.join(missing)} 没选外观，会用默认的。清单在 docs/外观.txt"
+
+
 def check(path):
     r = run("check", path)
     print(r.stdout.strip() or r.stderr.strip())
-    for h in habits(path):
+    for h in [*habits(path), *looks(path)]:
         print("建议  " + h)
     return r.returncode == 0
 

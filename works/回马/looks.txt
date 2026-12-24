@@ -1,0 +1,4 @@
+1 游影
+spell 风
+talisman1 风
+talisman2 影
