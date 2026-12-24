@@ -7,7 +7,7 @@ sink dot vel up
 fast num -5
 falling lt sink fast
 ready both above falling
-power num 15
+power num 6
 line unit foe
 press scale line power
 when ready

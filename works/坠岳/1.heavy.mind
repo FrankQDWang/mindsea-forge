@@ -11,7 +11,7 @@ rise add climb drift
 # 砸：在对手看来是笔直冲过去
 range len foe
 toward unit foe
-speed num 18
+speed num 12
 rush scale toward speed
 slam add rush drift
 # 高出五米、灵力够才开始砸，碰到为止

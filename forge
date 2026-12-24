@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MindSea 创造台：检查、试打、看轨迹、放进游戏。规则全部由 core/ 里的引擎裁定。"""
+"""MindSea 创造台：检查、试打、看轨迹、复盘、放进游戏。规则全部由 core/ 里的引擎裁定。"""
 import argparse, csv, fnmatch, glob, itertools, json, math, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / ".build"
 GAME = Path.home() / "MindSea" / "Loadouts"
+BATTLES = Path.home() / "MindSea" / "Battles"
 
 
 def stop(message):
@@ -95,13 +96,19 @@ def mean(values):
     return sum(values) / len(values) if values else 0
 
 
+def hardest(sides_hit):
+    """The largest single wound, which tells whether a fight can end before anyone reacts."""
+    return max((w["Damage"] for s in sides_hit for w in s["Wounds"]), default=0)
+
+
 def report(name, foe, fights):
     pairs = [sides(f, name) for f in fights]
     won = sum(f["Winner"] == name for f in fights)
     lost = sum(f["Winner"] == foe for f in fights)
     out = [f"对 {foe}：{won} 胜 {lost} 负 {len(fights) - won - lost} 平，"
            f"平均 {mean(f['Seconds'] for f in fights):.0f} 秒，"
-           f"剩余生命 {mean(m['Life'] for m, _ in pairs):.0f} 比 {mean(t['Life'] for _, t in pairs):.0f}"]
+           f"剩余生命 {mean(m['Life'] for m, _ in pairs):.0f} 比 {mean(t['Life'] for _, t in pairs):.0f}，"
+           f"最重一击打掉 {hardest(t for _, t in pairs):.0f}"]
     for i, w in enumerate(pairs[0][0]["Weapons"]):
         ws = [m["Weapons"][i] for m, _ in pairs]
         out.append(f"  {w['File']}：每场命中 {mean(x['Hits'] for x in ws):.1f} 次、伤害 {mean(x['Damage'] for x in ws):.0f}，"
@@ -167,37 +174,33 @@ def tune(path, knobs, foes, hold):
                     g.write_text(re.sub(rf"(?m)^{name} num \S+", f"{name} num {value}", g.read_text()))
             fights = [(x, *sides(x, path.name)) for foe in foes for x in duels(copy, foe, *options)]
         return (mean(m["Life"] - t["Life"] for _, m, t in fights), sum(x["Winner"] == path.name for x, *_ in fights),
-                len(fights), mean(m["OutOfQi"] for _, m, _ in fights), combo)
+                len(fights), mean(m["OutOfQi"] for _, m, _ in fights),
+                mean(x["Seconds"] for x, *_ in fights), hardest(t for _, _, t in fights), combo)
 
     with ThreadPoolExecutor(4) as pool:
         ranked = sorted(pool.map(score, combos), key=lambda r: -r[0])
-    print("生命差 | 胜场 | 灵力耗尽 | " + " | ".join(k.split("=")[0] for k in knobs))
-    for gap, won, total, dry, combo in ranked[:12]:
-        print(f"{gap:+.0f} | {won}/{total} | {dry:.0%} | " + " | ".join(combo))
+    print("生命差 | 胜场 | 灵力耗尽 | 平均秒数 | 最重一击 | " + " | ".join(k.split("=")[0] for k in knobs))
+    for gap, won, total, dry, seconds, blow, combo in ranked[:12]:
+        print(f"{gap:+.0f} | {won}/{total} | {dry:.0%} | {seconds:.0f} | {blow:.0f} | " + " | ".join(combo))
     print("没有改动文件。挑一组写回去，再用 trace 确认打法还是原来的想法。")
 
 
-def trace(path, foe, start, end, every):
-    """What each thing does relative to the opponent, from the first fight (8 m apart)."""
-    foe = loadout(foe)
-    with tempfile.TemporaryDirectory() as folder:
-        table = Path(folder) / "t.csv"
-        fight = duels(path, foe, "--trace", table)[0]
-        rows = [{k: float(v) if v else None for k, v in r.items()} for r in csv.DictReader(table.open())]
+def timeline(rows, fight, start, end, every, who=("己", "敌")):
+    """What each thing does relative to its target, side a first."""
     vec = lambda r, k: None if r.get(k + ".x") is None else [r[f"{k}.{c}"] for c in "xyz"]
     speed = lambda r, k: math.sqrt(sum(r[f"{k}.v{c}"] ** 2 for c in "xyz"))
     things = [k[:-2] for k in rows[0] if k.endswith(".x") and k not in ("a.pilot.x", "b.pilot.x")]
-    label = lambda k: ("己 " if k[0] == "a" else "敌 ") + k[2:]
-    print(f"{path.name} 对 {foe.name}，相距 8 m 开打。每件东西写：离目标几米（目标是它的敌人） / 比目标高几米 / 速度 m/s")
-    print("秒 | 生命 己:敌 | 灵力 己:敌 | 两人距离 | 己方速度 | " + " | ".join(map(label, things)))
-    wounds = sorted([(w["Time"], f"己方被 {w['By']} 打掉 {w['Damage']:.0f}") for w in fight["Sides"][0]["Wounds"]]
-                    + [(w["Time"], f"对手被 {w['By']} 打掉 {w['Damage']:.0f}") for w in fight["Sides"][1]["Wounds"]])
-    last = None
+    label = lambda k: who[k[0] == "b"] + " " + k[2:]
+    print("每件东西写：离目标几米（目标是它的敌人） / 比目标高几米 / 速度 m/s")
+    print(f"秒 | 生命 {who[0]}:{who[1]} | 灵力 {who[0]}:{who[1]} | 两人距离 | 移动速度 {who[0]}:{who[1]} | " + " | ".join(map(label, things)))
+    wounds = sorted((w["Time"], f"{who[i]}方被 {w['By']} 打掉 {w['Damage']:.0f}")
+                    for i in (0, 1) for w in fight["Sides"][i]["Wounds"] if w["Damage"] >= .5)
+    last = start - .01
     for r in rows:
         if r["t"] < start - 1e-6 or r["t"] > end + 1e-6:
             continue
         for at, text in wounds:
-            if (last if last is not None else start - .01) < at <= r["t"] and "掉 0" not in text:
+            if last < at <= r["t"]:
                 print(f"      * {at:.1f} 秒 {text}")
         last = r["t"]
         if round((r["t"] - start) / .1) % max(1, round(every / .1)):
@@ -208,7 +211,59 @@ def trace(path, foe, start, end, every):
             p = vec(r, k)
             target = b if k[0] == "a" else a
             cells.append("-" if p is None else f"{math.dist(p, target):.1f}/{p[1] - target[1]:+.1f}/{speed(r, k):.0f}")
-        print(f"{r['t']:.1f} | {r['a.hp']:.0f}:{r['b.hp']:.0f} | {r['a.qi']:.0f}:{r['b.qi']:.0f} | {math.dist(a, b):.1f} | {speed(r, 'a.pilot'):.1f} | " + " | ".join(cells))
+        print(f"{r['t']:.1f} | {r['a.hp']:.0f}:{r['b.hp']:.0f} | {r['a.qi']:.0f}:{r['b.qi']:.0f} | {math.dist(a, b):.1f} | "
+              f"{speed(r, 'a.pilot'):.1f}:{speed(r, 'b.pilot'):.1f} | " + " | ".join(cells))
+    for at, text in wounds:
+        if last < at <= end:
+            print(f"      * {at:.1f} 秒 {text}")
+
+
+def read_trace(path):
+    return [{k: float(v) if v else None for k, v in r.items()} for r in csv.DictReader(path.open())]
+
+
+def trace(path, foe, start, end, every):
+    foe = loadout(foe)
+    with tempfile.TemporaryDirectory() as folder:
+        table = Path(folder) / "t.csv"
+        fight = duels(path, foe, "--trace", table)[0]
+        rows = read_trace(table)
+    print(f"{path.name} 对 {foe.name}，相距 8 m 开打")
+    timeline(rows, fight, start, end, every)
+
+
+def review(name, start, end, every):
+    """A fight from the game. Its own files are the truth: simulating it again here drifts."""
+    found = sorted(p.parent for p in BATTLES.glob("*/battle.json")) if BATTLES.exists() else []
+    if name:
+        found = [Path(name)] if (Path(name) / "battle.json").exists() else [p for p in found if name in p.name]
+    if not found:
+        stop(f"{BATTLES} 里没有符合的战斗记录")
+    folder = found[-1]
+    fight = json.loads((folder / "battle.json").read_text(encoding="utf-8-sig"))
+    a, b = fight["Sides"]
+    winner = {"a": f"甲 {a['Name']} 胜", "b": f"乙 {b['Name']} 胜"}.get(fight["Winner"], "平局" if fight["Finished"] else "没打完")
+    print(f"{folder.name}\n甲 {a['Name']}（{a['PlayedBy']}）对 乙 {b['Name']}（{b['PlayedBy']}），{fight['Seconds']:.0f} 秒，{winner}，"
+          f"平均相距 {fight['AverageDistance']:.0f} m")
+    if fight.get("LawOverrides"):
+        print("这场改过规则：" + "，".join(map(str, fight["LawOverrides"])))
+    for who, s, letter in (("甲", a, "a"), ("乙", b, "b")):
+        print(f"{who} {s['Name']}：剩余生命 {s['Life']:.0f}，灵力平均 {s['AverageQi']:.0%}，耗尽的时间占 {s['OutOfQi']:.0%}")
+        for w in s["Weapons"]:
+            print(f"  {w['File']}（来自 {w['From']}）：命中 {w['Hits']} 次、伤害 {w['Damage']:.0f}，擦过未中 {w['NearMisses']} 次")
+        if s["SpellFrom"]:
+            print(f"  spell.mind（来自 {s['SpellFrom']}）：施法 {s['Casts']} 次、伤害 {s['SpellDamage']:.0f}")
+        if s["BodyFrom"]:
+            print(f"  body.mind（来自 {s['BodyFrom']}）")
+        for t in s["Talismans"]:
+            print(f"  {t['File']}（来自 {t['From']}）：触发于 " + ("、".join(f"{x:.1f}" for x in t["Times"]) + " 秒" if t["Times"] else "从未"))
+        hurt = {}
+        for w in s["Wounds"]:
+            hurt[w["By"]] = hurt.get(w["By"], 0) + w["Damage"]
+        if hurt:
+            print("  受伤来自：" + "，".join(f"{k} {v:.0f}" for k, v in sorted(hurt.items(), key=lambda x: -x[1])))
+        print(f"  当时用的原文在 {folder / letter}")
+    timeline(read_trace(folder / "trace.csv"), fight, start, end, every, ("甲", "乙"))
 
 
 # Game -----------------------------------------------------------------------------------
@@ -246,8 +301,12 @@ def main():
     c = s.add_parser("trace", help="逐段看一场里每件东西在哪、多快"); c.add_argument("name")
     c.add_argument("--vs", default="听风"); c.add_argument("--start", type=float, default=0); c.add_argument("--end", type=float, default=8)
     c.add_argument("--every", type=float, default=.2, help="隔几秒一行")
+    c = s.add_parser("review", help="看游戏里打过的一场，默认是最近一场"); c.add_argument("name", nargs="?", help="记录的文件夹，或名字里的几个字")
+    c.add_argument("--start", type=float, default=0); c.add_argument("--end", type=float, default=600); c.add_argument("--every", type=float, default=1)
     c = s.add_parser("publish", help="放进游戏"); c.add_argument("name")
     a = p.parse_args()
+    if a.do == "review":
+        return review(a.name, a.start, a.end, a.every)
     path = loadout(a.name)
     if a.do == "check": sys.exit(0 if check(path) else 1)
     if a.do == "try": try_out(path, a.vs, a.hold)
