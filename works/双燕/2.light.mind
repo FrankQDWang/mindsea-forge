@@ -1,6 +1,6 @@
 mindsea/2
 # 先飞到对手右边，站稳了再横穿过去
-# 松开主键：在自己右侧张开
+# 松开主键：守在对手右边等着
 between sub foe home
 across cross up between
 side unit across
@@ -21,7 +21,8 @@ away len perch
 arrived lt away three
 half num 0.4
 rich lt half qi
-ready both arrived rich
+set both arrived rich
+ready both set held
 clear lt touch range
 mark len r0
 was lt touch mark
@@ -30,8 +31,7 @@ go either ready still
 flag select go wing zero
 save0 flag
 fly select go cut rise
-rest add home side
-want select held fly rest
+want select visible fly pilot
 error sub want vel
 gain num 14
 force scale error gain

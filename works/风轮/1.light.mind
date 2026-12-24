@@ -1,6 +1,6 @@
 mindsea/2
 # 绕着对手飞转蓄势，灵力够了就切进去
-# 松开主键：回到自己头顶
+# 松开主键：只绕圈，不切入
 range len foe
 toward unit foe
 side cross up foe
@@ -19,7 +19,8 @@ cut add rush drift
 half num 0.45
 rich lt half qi
 outside lt half gap
-start both rich outside
+ripe both rich outside
+start both ripe held
 touch num 1.1
 clear lt touch range
 mark dot r0 up
@@ -29,9 +30,7 @@ go either start still
 flag select go up zero
 save0 flag
 fly select go cut wheel
-near scale up two
-rest add home near
-want select held fly rest
+want select visible fly pilot
 error sub want vel
 force scale error cruise
 push force

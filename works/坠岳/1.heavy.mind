@@ -1,6 +1,6 @@
 mindsea/2
 # 升到对手头顶，再追着砸下来
-# 松开主键：悬在自己头顶
+# 松开主键：悬在对手头顶等着
 # 先占住对手头顶七米处
 lift num 7
 high scale up lift
@@ -21,19 +21,17 @@ high_up lt height enough
 half num 0.3
 rich lt half qi
 top both high_up rich
+ready both top held
 touch num 1.3
 clear lt touch range
 mark len r0
 was lt touch mark
 still both clear was
-go either top still
+go either ready still
 flag select go high zero
 save0 flag
 aimed select go slam rise
-near scale up two
-rest add home near
-fight both held visible
-want select fight aimed rest
+want select visible aimed pilot
 error sub want vel
 gain num 50
 force scale error gain

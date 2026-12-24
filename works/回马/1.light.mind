@@ -1,6 +1,6 @@
 mindsea/2
 # 从头顶绕到对手身后，再回头刺
-# 松开主键：回到自己身前
+# 松开主键：藏在对手身后等着
 between sub foe home
 line unit between
 tilt add line up
@@ -20,7 +20,8 @@ away len perch
 arrived lt away pace
 half num 0.35
 rich lt half qi
-ready both arrived rich
+set both arrived rich
+ready both set held
 touch num 1.3
 clear lt touch range
 mark len r0
@@ -30,8 +31,7 @@ go either ready still
 flag select go arc zero
 save0 flag
 fly select go stab rise
-rest add home tilt
-want select held fly rest
+want select visible fly pilot
 error sub want vel
 force scale error four
 push force
