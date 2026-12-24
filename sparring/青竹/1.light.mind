@@ -1,0 +1,16 @@
+mindsea/2
+# 轻剑：按住主键时直刺对手，剑速慢，打得轻
+line unit foe
+speed num 14
+strike scale line speed
+above num 1.5
+over scale up above
+spot add home over
+ease num 3
+back scale spot ease
+follow add back pilot
+want select held strike follow
+error sub want vel
+gain num 8
+force scale error gain
+push force

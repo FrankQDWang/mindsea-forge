@@ -1,0 +1,6 @@
+mindsea/3
+# 来剑近身，向上腾空躲开
+eight num 8
+leap scale up eight
+when incoming
+push leap

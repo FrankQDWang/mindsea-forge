@@ -1,0 +1,14 @@
+mindsea/2
+# 绕到对手身后炸开，把人推回来
+between sub foe home
+line unit between
+tilt add line up
+two num 2
+arc scale tilt two
+spot add foe arc
+gain num 6
+chase scale spot gain
+fly add chase drift
+error sub fly vel
+force scale error gain
+push force

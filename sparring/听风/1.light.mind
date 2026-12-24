@@ -1,0 +1,32 @@
+mindsea/2
+# 轻剑：按住主键时追着对手预判出剑，灵力不足就收剑
+speed num 26
+range len foe
+eta ratio range speed
+ahead scale drift eta
+lead add foe ahead
+line unit lead
+strike scale line speed
+above num 1.5
+over scale up above
+spot add home over
+ease num 3
+back scale spot ease
+follow add back pilot
+low num 0.3
+spent lt qi low
+mark len r0
+was lt low mark
+high num 0.65
+filling lt qi high
+still both was filling
+resting either spent still
+flag select resting up zero
+save0 flag
+idle not held
+halt either resting idle
+want select halt follow strike
+error sub want vel
+gain num 14
+force scale error gain
+push force

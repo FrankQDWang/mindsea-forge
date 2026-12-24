@@ -1,0 +1,22 @@
+mindsea/2
+# 轻剑：按住主键沿准星疾飞，松开收回右肩旁
+reach dot home aim
+along scale aim reach
+off sub home along
+tight num 6
+steer scale off tight
+speed num 24
+rush scale aim speed
+strike add rush steer
+right cross up aim
+arm num 0.9
+shoulder scale right arm
+spot add home shoulder
+ease num 3
+back scale spot ease
+follow add back pilot
+want select held strike follow
+error sub want vel
+gain num 12
+force scale error gain
+push force

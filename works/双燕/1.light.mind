@@ -1,0 +1,38 @@
+mindsea/2
+# 先飞到对手左边，站稳了再横穿过去
+# 松开主键：在自己左侧张开
+between sub foe home
+across cross between up
+side unit across
+six num 8
+wing scale side six
+perch add foe wing
+three num 3
+climb scale perch three
+rise add climb drift
+range len foe
+toward unit foe
+speed num 16
+rush scale toward speed
+cut add rush drift
+# 到了侧翼、灵力够才出手，碰到为止
+touch num 1.3
+away len perch
+arrived lt away three
+half num 0.3
+rich lt half qi
+ready both arrived rich
+clear lt touch range
+mark len r0
+was lt touch mark
+still both clear was
+go either ready still
+flag select go wing zero
+save0 flag
+fly select go cut rise
+rest add home side
+want select held fly rest
+error sub want vel
+gain num 14
+force scale error gain
+push force

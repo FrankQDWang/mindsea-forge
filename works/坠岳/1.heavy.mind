@@ -1,0 +1,40 @@
+mindsea/2
+# 升到对手头顶，再追着砸下来
+# 松开主键：悬在自己头顶
+# 先占住对手头顶六米处
+six num 6
+high scale up six
+perch add foe high
+two num 2
+climb scale perch two
+rise add climb drift
+# 砸：在对手看来是笔直冲过去
+range len foe
+toward unit foe
+speed num 18
+rush scale toward speed
+slam add rush drift
+# 高出五米、灵力够才开始砸，碰到为止
+height dot foe up
+enough num -5
+high_up lt height enough
+half num 0.4
+rich lt half qi
+top both high_up rich
+touch num 1.3
+clear lt touch range
+mark len r0
+was lt touch mark
+still both clear was
+go either top still
+flag select go high zero
+save0 flag
+aimed select go slam rise
+near scale up two
+rest add home near
+fight both held visible
+want select fight aimed rest
+error sub want vel
+gain num 50
+force scale error gain
+push force

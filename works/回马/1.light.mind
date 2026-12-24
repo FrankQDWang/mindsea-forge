@@ -1,0 +1,37 @@
+mindsea/2
+# 从头顶绕到对手身后，再回头刺
+# 松开主键：回到自己身前
+between sub foe home
+line unit between
+tilt add line up
+five num 4
+arc scale tilt five
+perch add foe arc
+two num 2.5
+climb scale perch two
+rise add climb drift
+range len foe
+toward unit foe
+speed num 20
+rush scale toward speed
+stab add rush drift
+# 到了身后、灵力够才刺，碰到为止
+away len perch
+arrived lt away two
+half num 0.3
+rich lt half qi
+ready both arrived rich
+touch num 1.3
+clear lt touch range
+mark len r0
+was lt touch mark
+still both clear was
+go either ready still
+flag select go arc zero
+save0 flag
+fly select go stab rise
+rest add home tilt
+want select held fly rest
+error sub want vel
+force scale error five
+push force

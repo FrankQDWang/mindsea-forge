@@ -1,0 +1,13 @@
+mindsea/3
+# 飞剑从身后刺到近处时，再猛推一把
+ahead dot foe home
+nil num 0
+behind lt nil ahead
+range len foe
+power num 10
+close lt range power
+ready both behind close
+line unit foe
+stab scale line power
+when ready
+push stab

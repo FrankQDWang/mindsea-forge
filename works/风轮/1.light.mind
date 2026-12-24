@@ -1,0 +1,37 @@
+mindsea/2
+# 绕着对手飞转蓄势，灵力够了就切进去
+# 松开主键：回到自己头顶
+range len foe
+toward unit foe
+side cross up foe
+turn unit side
+cruise num 15
+swing scale turn cruise
+five num 5
+gap minus range five
+two num 2
+lean mul gap two
+inward scale toward lean
+wheel add swing inward
+speed num 25
+rush scale toward speed
+cut add rush drift
+half num 0.45
+rich lt half qi
+outside lt half gap
+start both rich outside
+touch num 1.1
+clear lt touch range
+mark dot r0 up
+was lt half mark
+still both was clear
+go either start still
+flag select go up zero
+save0 flag
+fly select go cut wheel
+near scale up two
+rest add home near
+want select held fly rest
+error sub want vel
+force scale error cruise
+push force

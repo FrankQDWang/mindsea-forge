@@ -1,0 +1,8 @@
+mindsea/2
+# 沿准星飞出，飞行中跟着准星转向
+speed num 18
+line scale aim speed
+error sub line vel
+gain num 6
+force scale error gain
+push force

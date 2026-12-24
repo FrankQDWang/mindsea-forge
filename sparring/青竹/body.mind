@@ -1,0 +1,15 @@
+mindsea/2
+# 慢慢绕着对手走，保持约十二米，不会闪避
+across cross up foe
+circle unit across
+dist len foe
+keep num 12
+gap minus dist keep
+pull num 0.3
+lean mul gap pull
+toward unit foe
+radial scale toward lean
+roam add circle radial
+slow num 0.5
+move scale roam slow
+push move

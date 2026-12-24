@@ -1,0 +1,10 @@
+mindsea/3
+# 对手走近五米以内，护身的灵团自动撞过去
+range len foe
+near num 5
+close lt range near
+line unit foe
+power num 15
+dash scale line power
+when close
+push dash

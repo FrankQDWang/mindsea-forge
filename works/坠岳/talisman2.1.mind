@@ -1,0 +1,14 @@
+mindsea/3
+# 重剑从高处砸落时，再往下压一把
+height dot foe up
+enough num -4
+above lt height enough
+sink dot vel up
+fast num -5
+falling lt sink fast
+ready both above falling
+power num 15
+line unit foe
+press scale line power
+when ready
+push press
