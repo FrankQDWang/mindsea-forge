@@ -1,0 +1,8 @@
+mindsea/3
+# 来剑逼近时，猛推飞剑去撞开它
+seen add home offset
+line unit seen
+power num 12
+shove scale line power
+when incoming
+push shove

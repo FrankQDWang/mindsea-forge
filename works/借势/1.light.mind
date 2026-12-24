@@ -1,0 +1,39 @@
+mindsea/2
+# 守在身前迎撞来剑，再按住主键反击
+between sub foe home
+line unit between
+touch num 1.3
+front scale line touch
+spot add home front
+near scale spot touch
+rest add near pilot
+# 来剑现在在哪：上次感知的位置加上这段时间飞过的路
+moved scale relative age
+seen add offset moved
+threat add home seen
+# 来剑已经贴身就不撞了，免得连自己一起打
+gone len seen
+outer lt touch gone
+fend both incoming outer
+speed num 18
+dash scale threat speed
+meet add dash relative
+block add meet pilot
+toward unit foe
+rush scale toward speed
+cut add rush drift
+# 来过剑才反击，碰到对手为止
+range len foe
+clear lt touch range
+mark len r0
+was lt touch mark
+still both was clear
+go either incoming still
+flag select go rush zero
+save0 flag
+ready both held still
+fly select ready cut rest
+want select fend block fly
+error sub want vel
+force scale error speed
+push force
