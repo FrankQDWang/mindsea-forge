@@ -1,9 +1,9 @@
 mindsea/2
 # 升到对手头顶，再追着砸下来
 # 松开主键：悬在自己头顶
-# 先占住对手头顶六米处
-six num 6
-high scale up six
+# 先占住对手头顶七米处
+lift num 7
+high scale up lift
 perch add foe high
 two num 2
 climb scale perch two
@@ -18,7 +18,7 @@ slam add rush drift
 height dot foe up
 enough num -5
 high_up lt height enough
-half num 0.4
+half num 0.55
 rich lt half qi
 top both high_up rich
 touch num 1.3
