@@ -1,0 +1,22 @@
+mindsea/2
+# 剑只守不攻：来剑就撞开，平时停在身前，省下灵力施法
+lag num 0.08
+spot add home offset
+ahead scale relative lag
+meet add spot ahead
+hit unit meet
+speed num 20
+rush scale hit speed
+away num 1.5
+between sub foe home
+front unit between
+shield scale front away
+post add home shield
+ease num 4
+back scale post ease
+hold add back pilot
+want select incoming rush hold
+error sub want vel
+gain num 12
+force scale error gain
+push force

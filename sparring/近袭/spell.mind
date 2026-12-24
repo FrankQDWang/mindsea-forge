@@ -1,0 +1,9 @@
+mindsea/2
+# 贴身炸开：跟着对手，越近越快
+speed num 24
+line unit foe
+strike scale line speed
+error sub strike vel
+gain num 8
+force scale error gain
+push force

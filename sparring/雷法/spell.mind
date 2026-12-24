@@ -1,0 +1,13 @@
+mindsea/2
+# 预判对手的去向，追着炸
+speed num 20
+range len foe
+eta ratio range speed
+ahead scale drift eta
+lead add foe ahead
+line unit lead
+strike scale line speed
+error sub strike vel
+gain num 6
+force scale error gain
+push force

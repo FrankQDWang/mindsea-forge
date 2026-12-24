@@ -1,0 +1,14 @@
+mindsea/2
+# 重剑当盾：挡在自己和来剑之间，没有来剑时挡在对手方向
+threat select incoming offset foe
+line unit threat
+reach num 1.2
+out scale line reach
+post add home out
+ease num 6
+back scale post ease
+want add back pilot
+error sub want vel
+gain num 40
+force scale error gain
+push force

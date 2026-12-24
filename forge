@@ -269,6 +269,8 @@ def review(name, start, end, every):
 # Game -----------------------------------------------------------------------------------
 
 def publish(path):
+    if (ROOT / "sparring" / path.name).exists():
+        stop(f"{path.name} 是游戏自带的名字，放进去会把自带的那套顶掉，请换个名字")
     if not check(path):
         stop("还不能上场，没有放进游戏")
     GAME.mkdir(parents=True, exist_ok=True)
