@@ -129,7 +129,7 @@ static class Reports
     }
 
     /// <summary>What each thing does relative to its target, side a first.</summary>
-    static void Timeline(List<Dictionary<string, double?>> rows, Fight fight, double start, double end, double every, string me, string foe)
+    static void Timeline(List<Dictionary<string, double?>> rows, Fight fight, double start, double end, double every, string me, string foe, IEnumerable<(double At, string Text)> events = null)
     {
         if (rows.Count == 0) throw new Stop("这场没有逐段的记录");
         double[] At(Dictionary<string, double?> r, string k) => r.GetValueOrDefault(k + ".x") == null ? null : new[] { r[k + ".x"].Value, r[k + ".y"].Value, r[k + ".z"].Value };
@@ -141,14 +141,14 @@ static class Reports
 
         Console.WriteLine("每件东西写：离目标几米（目标是它的敌人） / 比目标高几米 / 速度 m/s");
         Console.WriteLine($"秒 | 生命 {me}:{foe} | 灵力 {me}:{foe} | {(vein ? $"已占灵脉秒数 {me}:{foe} | " : "")}两人距离 | 移动速度 {me}:{foe} | {string.Join(" | ", things.Select(k => Who(k) + " " + k[2..]))}");
-        var wounds = new Queue<(double At, string Text)>(fight.Sides.SelectMany((s, i) => s.Wounds.Where(w => w.Damage >= .5 && w.Time > start - .01 && w.Time <= end)
-            .Select(w => (w.Time, $"      * {w.Time:F1} 秒 {(i == 0 ? me : foe)}方被 {w.By} 打掉 {w.Damage:F0}"))).OrderBy(w => w.Item1));
+        var marks = new Queue<(double At, string Text)>(fight.Sides.SelectMany((s, i) => s.Wounds.Where(w => w.Damage >= .5 && w.Time > start - .01 && w.Time <= end)
+            .Select(w => (w.Time, $"      * {w.Time:F1} 秒 {(i == 0 ? me : foe)}方被 {w.By} 打掉 {w.Damage:F0}"))).Concat((events ?? Array.Empty<(double, string)>()).Where(e => e.At > start - .01 && e.At <= end)).OrderBy(w => w.Item1));
         int step = Math.Max(1, (int)Math.Round(every / .1));
         foreach (var r in rows)
         {
             double t = r["t"].Value;
             if (t < start - 1e-6 || t > end + 1e-6) continue;
-            while (wounds.Count > 0 && wounds.Peek().At <= t) Console.WriteLine(wounds.Dequeue().Text);
+            while (marks.Count > 0 && marks.Peek().At <= t) Console.WriteLine(marks.Dequeue().Text);
             if ((int)Math.Round((t - start) / .1) % step != 0) continue;
             double[] a = At(r, "a.pilot"), b = At(r, "b.pilot");
             var cells = things.Select(k =>
@@ -159,7 +159,7 @@ static class Reports
             Console.WriteLine($"{t:F1} | {r["a.hp"]:F0}:{r["b.hp"]:F0} | {r["a.qi"]:F0}:{r["b.qi"]:F0} | {(vein ? $"{r["a.vein"]:F0}:{r["b.vein"]:F0} | " : "")}{Apart(a, b):F1} | " +
                               $"{Speed(r, "a.pilot"):F1}:{Speed(r, "b.pilot"):F1} | {string.Join(" | ", cells)}");
         }
-        while (wounds.Count > 0) Console.WriteLine(wounds.Dequeue().Text);
+        while (marks.Count > 0) Console.WriteLine(marks.Dequeue().Text);
     }
 
     public static void Trace(string kit, string foe, double start, double end, double every, string hold)
@@ -187,6 +187,7 @@ static class Reports
         Console.WriteLine($"{Kits.Name(folder)}\n甲 {fight.Sides[0].Name}（{fight.Sides[0].PlayedBy}）对 乙 {fight.Sides[1].Name}（{fight.Sides[1].PlayedBy}），{fight.Seconds:F0} 秒，{winner}，平均相距 {fight.AverageDistance:F0} m");
         if (fight.LawOverrides.ValueKind == JsonValueKind.Array && fight.LawOverrides.GetArrayLength() > 0)
             Console.WriteLine("这场改过规则：" + string.Join("，", fight.LawOverrides.EnumerateArray()));
+        List<Deed> deeds = Deeds(Path.Combine(folder, "events.csv"));
         for (int i = 0; i < 2; i++)
         {
             Side s = fight.Sides[i];
@@ -199,10 +200,61 @@ static class Reports
                 var times = t.GetProperty("Times").EnumerateArray().Select(x => x.GetDouble().ToString("F1")).ToList();
                 Console.WriteLine($"  {t.GetProperty("File")}（来自 {t.GetProperty("From")}）：触发于 {(times.Count > 0 ? string.Join("、", times) + " 秒" : "从未")}");
             }
+            foreach (string line in Pressed(deeds.Where(d => d.Side == "ab"[i]).ToList(), fight.Seconds)) Console.WriteLine("  " + line);
             string hurt = HurtBy(new[] { s }, 1);
             if (hurt != "") Console.WriteLine("  受伤来自：" + hurt);
             Console.WriteLine("  当时用的原文在 " + Path.Combine(folder, i == 0 ? "a" : "b"));
         }
-        Timeline(Table(Path.Combine(folder, "trace.csv")), fight, start, end, every, "甲", "乙");
+        Timeline(Table(Path.Combine(folder, "trace.csv")), fight, start, end, every, "甲", "乙",
+            deeds.Select(d => (d.At, Text: Say(d))).Where(d => d.Text != null).Select(d => (d.At, d.Text)));
+        if (deeds.Any(d => d.Event == "physics")) Console.WriteLine($"有 {deeds.Count(d => d.Event == "physics")} 步的碰撞太密，物理没有算完，那几处的伤害要小心看");
+    }
+
+    // What the game noted besides the wounds: keys, spells that failed, who steered. Older records lack the file.
+    sealed record Deed(double At, char Side, string Event, string What, string Left);
+
+    static List<Deed> Deeds(string file) => !File.Exists(file) ? new() : File.ReadLines(file).Skip(1).Select(l => l.Split(',')).Where(c => c.Length >= 4)
+        .Select(c => new Deed(double.Parse(c[0], CultureInfo.InvariantCulture), c[1][0], c[2], c[3], c.ElementAtOrDefault(5) ?? "")).ToList();
+
+    static readonly Dictionary<string, string> Keys = new() { ["left"] = "左键", ["right"] = "右键", ["cast"] = "施法", ["held"] = "左键", ["alt"] = "右键" };
+    static readonly Dictionary<string, string> Steers = new() { ["own"] = "自己走", ["auto"] = "功法带着走", ["dodge"] = "功法在避让", ["still"] = "没动" };
+
+    static string Say(Deed d)
+    {
+        string what = d.Event switch
+        {
+            "press" => "按下" + Keys.GetValueOrDefault(d.What, d.What),
+            "off" => Keys.GetValueOrDefault(d.What, d.What) + "不再生效",
+            "focus" when d.At > 0 => "换到 " + d.What + " 号兵器",
+            "launch" => d.What + " 起手",
+            "cast" => "放出法术",
+            "refused" => "法术没放出：" + d.What,
+            "talisman" => $"{d.What} 触发，还剩 {d.Left} 次",
+            "steer" => "走位变成" + Steers.GetValueOrDefault(d.What, d.What),
+            _ => null,
+        };
+        return what == null ? null : $"      · {d.At:F1} 秒 {(d.Side == 'a' ? "甲" : "乙")}{what}";
+    }
+
+    /// <summary>How somebody used the keys over the whole fight. Agents leave no presses.</summary>
+    static IEnumerable<string> Pressed(List<Deed> deeds, double seconds)
+    {
+        if (!deeds.Any(d => d.Event == "press")) yield break;
+        double Share(string on, string what, string off = null)
+        {
+            double sum = 0, since = -1;
+            foreach (Deed d in deeds)
+            {
+                bool begins = d.Event == on && d.What == what, ends = off == null ? d.Event == on && d.What != what : d.Event == off && d.What == what;
+                if (begins && since < 0) since = d.At;
+                if (ends && since >= 0) { sum += d.At - since; since = -1; }
+            }
+            return (sum + (since >= 0 ? seconds - since : 0)) / Math.Max(seconds, .1);
+        }
+        int Times(string key) => deeds.Count(d => d.Event == "press" && d.What == key);
+        yield return $"按键：左键 {Times("left")} 次、生效占 {Share("on", "held", "off"):P0}，右键 {Times("right")} 次、生效占 {Share("on", "alt", "off"):P0}，施法 {Times("cast")} 次，换兵器 {deeds.Count(d => d.Event == "focus" && d.At > 0)} 次";
+        var refused = deeds.Where(d => d.Event == "refused").GroupBy(d => d.What).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()} 次").ToList();
+        if (refused.Count > 0) yield return "法术没放出：" + string.Join("；", refused);
+        yield return $"走位：自己走 {Share("steer", "own"):P0}，功法带着走 {Share("steer", "auto"):P0}，功法在避让 {Share("steer", "dodge"):P0}（由指令推算）";
     }
 }

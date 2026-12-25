@@ -1,0 +1,25 @@
+mindsea/2
+# 松手时自己走位：守在灵脉里小圈游走，来剑就让开
+# 移动：听方向键，松手时自己走位、躲剑
+cross1 cross up vein
+circle unit cross1
+dist len vein
+keep num 2
+gap minus dist keep
+toward unit vein
+radial scale toward gap
+roam add circle radial
+line unit relative
+depth dot offset line
+nearest scale line depth
+away sub nearest offset
+dodge unit away
+inside num 3.5
+nearer lt dist inside
+safe both incoming nearer
+move select safe dodge roam
+size len stick
+some num 0.1
+idle lt size some
+walk select idle move stick
+push walk

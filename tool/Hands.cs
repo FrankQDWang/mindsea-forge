@@ -21,6 +21,7 @@ sealed class Hands
         // The newer of two taps counts, but a key that is really held stays on, so both can be on together.
         public void TapLeft(int t) { leftUntil = t + Tap; rightUntil = 0; }
         public void TapRight(int t) { rightUntil = t + Tap; leftUntil = 0; }
+        public void DropTaps() { leftUntil = rightUntil = 0; }      // a tap was meant for the weapon in hand then
         public bool Left(int t) => LeftDown || t < leftUntil;
         public bool Right(int t) => RightDown || t < rightUntil;
     }
@@ -56,7 +57,7 @@ sealed class Hands
         new() { Name = "点左键，来回换兵器", Fits = l => l.Weapons.Count(w => w.Technique != null) > 1, Press = (h, t) =>
         {
             if (t % 90 == 0) h.keys.TapLeft(t);
-            if (t % 90 == 30) h.focus = 3 - h.focus;
+            if (t % 90 == 30) h.Switch();
         } },
     };
 
@@ -71,6 +72,8 @@ sealed class Hands
 
     /// <summary>True once for each new thing that comes in, a reaction time after it could be seen.</summary>
     bool Noticed(int t) => noticed;
+
+    void Switch() { focus = 3 - focus; keys.DropTaps(); }
 
     InputFrame Read(Arena w, int side)
     {
