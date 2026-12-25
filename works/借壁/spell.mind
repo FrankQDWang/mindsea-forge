@@ -1,0 +1,16 @@
+mindsea/2
+# 追到对手身前炸开，一掌推远
+# 施法：打出追身掌，撞上就把对手推开
+between sub foe home
+line unit between
+near num 0.25
+edge scale line near
+spot sub foe edge
+toward unit spot
+speed num 18
+rush scale toward speed
+strike add rush drift
+error sub strike vel
+gain num 8
+force scale error gain
+push force

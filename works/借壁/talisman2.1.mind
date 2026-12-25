@@ -1,0 +1,16 @@
+mindsea/3
+# 剑从墙上弹回来时，猛推一把
+# 自动：剑弹回来扑向对手时推一把
+between sub foe home
+left dot foe between
+nil num 0
+past lt left nil
+closing dot vel foe
+swift num 50
+coming lt swift closing
+ready both past coming
+line unit foe
+power num 11
+leap scale line power
+when ready
+push leap

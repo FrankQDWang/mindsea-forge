@@ -1,0 +1,42 @@
+mindsea/2
+# 掠过对手撞上身后的墙，弹回来刺
+# 左键：掠过对手撞墙，弹回来再刺
+# 松开：停在你头顶等着
+# 右键：点一下，不撞墙直接刺
+# past 是剑已经越过对手，coming 是剑正快速飞向对手。撞过墙才会两样都成立
+nil num 0
+between sub foe home
+left dot foe between
+past lt left nil
+closing dot vel foe
+swift num 50
+coming lt swift closing
+back both past coming
+hunt either back alt
+# 一旦开始回刺，就追到碰到为止
+touch num 1.1
+mark len r0
+still lt touch mark
+go either hunt still
+flag select go foe zero
+save0 flag
+speed num 24
+toward unit foe
+rush scale toward speed
+stab add rush drift
+# 从对手头顶掠过去，一直飞到撞墙
+high scale up touch
+lane add foe high
+line unit lane
+shoot scale line speed
+seat add home high
+near scale seat touch
+rest add near pilot
+press either held coming
+near_side select press shoot rest
+fly select past vel near_side
+seen select go stab fly
+want select visible seen rest
+error sub want vel
+force scale error speed
+push force
