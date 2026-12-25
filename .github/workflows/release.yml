@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   pack:
-    runs-on: macos-latest      # signs the Mac program, which Apple silicon refuses to run unsigned
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
