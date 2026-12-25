@@ -15,7 +15,7 @@ static class Kits
     static string FindRoot()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-            if (File.Exists(Path.Combine(d.FullName, "docs", "外观.txt"))) return d.FullName;
+            if (File.Exists(Path.Combine(d.FullName, "docs", "外观.txt"))) return Path.TrimEndingDirectorySeparator(d.FullName);
         return Directory.GetCurrentDirectory();
     }
 
