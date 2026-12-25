@@ -1,8 +1,8 @@
 mindsea/2
 # 先接来剑，再追着反击，追不追由你定
-# 左键：点一下，来剑时先挡再追
+# 左键：点一下，剑先挡住来剑，再追出去
 # 松开：继续追完；没在追就守在身前
-# 右键：马上停追，收回身前
+# 右键：剑马上停追，收回你身前
 between sub foe home
 line unit between
 spot add home line

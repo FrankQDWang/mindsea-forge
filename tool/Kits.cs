@@ -32,6 +32,7 @@ static class Kits
     public static IEnumerable<string> Rivals(string name) => name == StrongName ? On(Path.Combine(Root, "strong")) : new[] { Find(name) };
 
     public static List<string> Sparring() => On(Path.Combine(Root, "sparring"));
+    public static List<string> Works() => On(Path.Combine(Root, "works"));
 
     public static string Find(string name)
     {
@@ -152,6 +153,8 @@ static class Kits
             }
         }
         if (!File.Exists(Path.Combine(kit, "note.md"))) yield return "缺少 note.md：第一行写“# 名字”，下面一两句介绍整套";
+        else if ((File.ReadAllLines(Path.Combine(kit, "note.md")).FirstOrDefault(l => l.Trim() != "" && !l.StartsWith("#")) ?? "").Split('。')[0].Trim().Length < 8)
+            yield return "note.md：第一句太短。选招式时只显示第一句，要让人看懂这套怎么打，例如“飞剑守在身前，来剑就迎上去撞开，随后反击。”";
     }
 
     /// <summary>Part names and looks that the game would silently ignore. The list is a copy of the game's own.</summary>

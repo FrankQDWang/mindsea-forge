@@ -1,8 +1,8 @@
 mindsea/2
 # 先飞到对手左边，站稳了再横穿过去
-# 左键：飞到对手左侧，灵力够就横穿
+# 左键：剑飞到对手左侧，灵力够就横穿
 # 松开：这一下穿完，再回左边等着
-# 右键：收回来，护在你左边
+# 右键：剑收回来，护在你左边
 between sub foe home
 across cross between up
 side unit across

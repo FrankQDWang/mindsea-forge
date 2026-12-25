@@ -1,8 +1,8 @@
 mindsea/2
 # 轻剑：剑速慢，打得轻，适合练手
-# 左键：按住直刺对手
+# 左键：按住，剑直刺对手
 # 松开：停在头顶等着
-# 右键：收剑挡在准星方向
+# 右键：剑收回来，挡在准星指的方向
 line unit foe
 speed num 14
 strike scale line speed

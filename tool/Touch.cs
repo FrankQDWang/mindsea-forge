@@ -12,7 +12,7 @@ using V = System.Numerics.Vector3;
 /// </summary>
 static class Touch
 {
-    const int Window = 60, Moments = 6, First = 90, Between = 110;      // ticks
+    const int Window = 60, Long = 150, Moments = 6, First = 90, Between = 110;      // ticks
     const int Nobody = 3;                                               // selects no weapon, so none hears the keys
     const float Apart = .5f;                                            // m, less than this nobody sees
 
@@ -25,6 +25,9 @@ static class Touch
         public int Strikes;                                     // moments with the weapon on its way to the foe
         public double HitAfterRelease, HitWhenKept;             // of those, how often it still hits
         public double IdleHits, HeldHits;                       // per minute
+        // The right key while the left is down and the weapon is on its way to the foe.
+        public double RightWait;                                // seconds until half of the presses show, long if they never do
+        public double RightTapLost;                             // share of taps that change nothing at all
     }
 
     public sealed class Result
@@ -58,7 +61,7 @@ static class Touch
                 Seen Go(Key down, bool before, bool after) => Play(mine, s.foe, focus, down, down, before, after, s.at);
                 Seen idle = Go(Key.Left, false, false), kept = Go(Key.Left, true, true), still = Go(Key.Right, false, false);
                 return (idle, kept, still, press: Go(Key.Left, false, true), release: Go(Key.Left, true, false), right: Go(Key.Right, false, true),
-                        over: Play(mine, s.foe, focus, Key.Left, Key.Left | Key.Right, true, true, s.at));
+                        over: Play(mine, s.foe, focus, Key.Left, Key.Left | Key.Right, true, true, s.at), s);
             }).Where(r => r.idle.Path != null && r.kept.Path != null).ToArray();
             if (rows.Length == 0) continue;
             double Share(IEnumerable<(Seen, Seen)> pairs) => pairs.Select(p => Differ(p.Item1, p.Item2) ? 1.0 : 0).DefaultIfEmpty().Average();
@@ -72,6 +75,17 @@ static class Touch
             {
                 weapon.HitWhenKept = strikes.Average(r => r.kept.Hit ? 1.0 : 0);
                 weapon.HitAfterRelease = strikes.Average(r => r.release.Hit ? 1.0 : 0);
+                if (weapon.ReadsRight && weapon.ReadsLeft)
+                {
+                    var late = Engine.Map(strikes, r =>
+                    {
+                        Seen Go(Key after, int hold) => Play(mine, r.s.foe, focus, Key.Left, after, true, true, r.s.at, Long, hold);
+                        Seen plain = Go(Key.Left, Long);
+                        return (Held: Apartness(plain, Go(Key.Left | Key.Right, Long)), Tap: Apartness(plain, Go(Key.Left | Key.Right, Hands.Tap)));
+                    });
+                    weapon.RightWait = late.Select(l => l.Held).OrderBy(t => t).ElementAt(late.Length / 2) / 60.0;
+                    weapon.RightTapLost = late.Average(l => l.Tap >= Long ? 1.0 : 0);
+                }
             }
             weapon.IdleHits = rows.Sum(r => r.idle.Hits) * 3600.0 / rows.Sum(r => r.idle.Ticks);
             weapon.HeldHits = rows.Sum(r => r.kept.Hits) * 3600.0 / rows.Sum(r => r.kept.Ticks);
@@ -84,6 +98,13 @@ static class Touch
 
     static bool Differ(Seen a, Seen b) => a.Path.Zip(b.Path, (p, q) => (p - q).Length()).Any(d => d > Apart);
 
+    /// <summary>Ticks until two runs are visibly apart, or Long if they never are.</summary>
+    static int Apartness(Seen a, Seen b)
+    {
+        for (int i = 0; i < Math.Min(a.Path.Length, b.Path.Length); i++) if ((a.Path[i] - b.Path[i]).Length() > Apart) return i;
+        return Long;
+    }
+
     static Arena Start(Loadout mine, Loadout foe)
     {
         var w = new Arena(Laws.Draft02, mine, foe);
@@ -92,13 +113,13 @@ static class Touch
         return w;
     }
 
-    static Seen Play(Loadout mine, Loadout foe, int focus, Key before, Key after, bool heardBefore, bool heardAfter, int at)
+    static Seen Play(Loadout mine, Loadout foe, int focus, Key before, Key after, bool heardBefore, bool heardAfter, int at, int window = Window, int hold = int.MaxValue)
     {
         Arena w = Start(mine, foe);
         int blade = 2 * focus, hits = 0;
         bool striking = false, hit = false;
         var path = new List<V>(Window);
-        while (w.Tick < at + Window && !w.Finished)
+        while (w.Tick < at + window && !w.Finished)
         {
             if (w.Tick == at)
             {
@@ -108,7 +129,7 @@ static class Touch
             InputFrame f = AgentPilot.Read(w, 0);
             Key now = w.Tick < at ? before : after;
             f.Held = (now & Key.Left) != 0;
-            f.Alt = (now & Key.Right) != 0;
+            f.Alt = (now & Key.Right) != 0 && (w.Tick < at || w.Tick - at < hold);
             f.Focus = (w.Tick < at ? heardBefore : heardAfter) ? focus : Nobody;
             bool late = w.Tick >= at;
             w.Step(f, AgentPilot.Read(w, 1));
@@ -154,7 +175,8 @@ static class Touch
             yield return ("松开", $"松手后一秒内，剑路会变的占 {w.Release:P0}；一直不按每分钟打中 {w.IdleHits:F0} 次" +
                 (w.Strikes >= 4 ? $"；冲到半路松手，还会打中 {w.HitAfterRelease:P0}（不松手 {w.HitWhenKept:P0}）" : ""));
         }
-        if (w.ReadsRight) yield return ("右键", $"单独按，剑路会变的占 {w.Right:P0}；按住左键时加按，占 {w.RightOnLeft:P0}");
+        if (w.ReadsRight) yield return ("右键", $"单独按，剑路会变的占 {w.Right:P0}；按住左键时加按，占 {w.RightOnLeft:P0}" + (w.ReadsLeft && w.Strikes >= 4 ?
+            $"；剑冲到半路时加按，一般要 {(w.RightWait >= Long / 60.0 ? $"超过 {Long / 60.0:F1}" : w.RightWait.ToString("F1"))} 秒才看得出，只点一下则有 {w.RightTapLost:P0} 毫无反应" : ""));
         if (!w.ReadsLeft && !w.ReadsRight) yield return ("自动", $"两个键都不听；每分钟打中 {w.IdleHits:F0} 次");
     }
 
@@ -168,6 +190,9 @@ static class Touch
         string loose = says("松开") ?? "";
         if (w.ReadsLeft && w.Strikes >= 4 && w.HitWhenKept > 0 && w.HitAfterRelease >= .6 * w.HitWhenKept && !Regex.IsMatch(loose, "完|继续|照样|仍|收不回"))
             yield return $"{w.File}：剑冲到半路时松手，照样会打中（{w.HitAfterRelease:P0}，不松手是 {w.HitWhenKept:P0}），“松开”却没说。例如写成“这一下打完，再……”";
+        // A right key that strikes sooner has nothing to change while the weapon already strikes.
+        if (w.ReadsLeft && w.ReadsRight && w.Strikes >= 4 && w.RightWait > .4 && !Regex.IsMatch(says("右键") ?? "", "完|提前|不等|主动"))
+            yield return $"{w.File}：剑冲到半路时按右键，一般要 {w.RightWait:F1} 秒才起作用{(w.RightTapLost > .3 ? $"，只点一下有 {w.RightTapLost:P0} 毫无反应" : "")}，“右键”却没说。让右键能打断这一下，或写成“先刺完这一下，再……”";
         if (w.ReadsLeft && w.IdleHits >= 3 && w.IdleHits >= .5 * w.HeldHits && !Regex.IsMatch(loose, "[追刺砍砸劈斩切穿撞]|出击|出剑|反击"))
             yield return $"{w.File}：不按键也会自己打人（每分钟 {w.IdleHits:F0} 次，按住是 {w.HeldHits:F0} 次），“松开”却没说";
     }
