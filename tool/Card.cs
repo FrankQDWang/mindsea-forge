@@ -1,0 +1,461 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using Mindsea;
+using V = System.Numerics.Vector3;
+
+/// <summary>
+/// card.txt: what a person can decide with this loadout, in plain words, and one line that lets the forge check it.
+/// The check finds the moments the card speaks of, plays on from each with and without the key, and compares.
+/// </summary>
+static class Card
+{
+    public const string FileName = "card.txt";
+    static readonly string[] Words = { "平时", "选择", "时机", "错过" };
+    const int React = Hands.React, Act = Hands.Tap, Window = 60, After = 180;      // ticks
+    const int Rounds = 20;
+
+    const string Example = """
+        平时：按住左键，剑先挡来剑再反击
+        选择：按右键，不等来剑主动刺
+        时机：对手贴到你身边时
+        错过：少了打中对手的机会
+        核对：按住左键；相距小于6；按右键；剑离敌变近；少打中
+        """;
+
+    // Reading ----------------------------------------------------------------------------
+
+    sealed record Rule(Func<Bout, bool> Holds, string Before, string Do, string Text, Func<Arena, int, int, float> Gauge, int Sign, float Least, string Cost);
+
+    static Dictionary<string, string> Read(string file) => File.ReadAllLines(file).Select(l => Regex.Match(l.Trim(), @"^(\S\S)[：:]\s*(.+)$")).Where(m => m.Success)
+        .GroupBy(m => m.Groups[1].Value).ToDictionary(g => g.Key, g => g.Last().Groups[2].Value);
+
+    static readonly string[] Befores = { "不按", "按住左键", "来剑点左键", "按住右键" };
+    static readonly string[] Deeds = { "按左键", "松左键", "按右键", "松右键", "后退", "上前", "去灵脉", "横移" };
+    static readonly string[] Costs = { "多挨打", "少打中", "费灵力", "丢灵脉", "没区别" };
+
+    static float Away(Arena w, int a, int b) => (w.B[a].P - w.B[b].P).Length();
+    static float ToVein(Arena w, int side) => (w.Laws.Vein - w.B[side].P).Length();
+
+    static V Flat(V v) { v.Y = 0; return v.LengthSquared() < 1e-6f ? V.Zero : V.Normalize(v); }
+    static V Aside(Arena w, int side) => Flat(V.Cross(w.B[1 - side].P - w.B[side].P, V.UnitY));
+
+    static readonly Dictionary<string, (Func<Arena, int, int, float> Read, float Least)> Gauges = new()
+    {
+        ["剑离身"] = ((w, s, k) => Away(w, k, s), .5f),
+        ["剑离敌"] = ((w, s, k) => Away(w, k, 1 - s), .5f),
+        ["相距"] = ((w, s, k) => Away(w, 0, 1), .5f),
+        ["离灵脉"] = ((w, s, k) => ToVein(w, s), .5f),
+        ["身速"] = ((w, s, k) => w.B[s].Velocity.Length(), 1),
+        ["横飞"] = ((w, s, k) => V.Dot(w.B[s].Velocity, Aside(w, s)), 1),
+        ["剑高"] = ((w, s, k) => w.B[k].P.Y - w.B[1 - s].P.Y, .5f),
+        ["剑速"] = ((w, s, k) => w.B[k].Velocity.Length(), 2),
+        ["灵力"] = ((w, s, k) => w.Qi[s] / w.Laws.Qi * 100, 3),
+        ["敌灵力"] = ((w, s, k) => w.Qi[1 - s] / w.Laws.Qi * 100, 3),
+    };
+
+    // What a person can see. The strikes are the ones the game shows with a flash, see StrikeWatch in mindsea-arena.
+    static readonly Dictionary<string, Func<Bout, bool>> Signs = new()
+    {
+        ["来剑"] = b => b.W.Echo[b.Side].Valid,
+        ["没来剑"] = b => !b.W.Echo[b.Side].Valid,
+        ["敌剑出手"] = b => b.FoeStrikes,
+        ["敌剑没出手"] = b => !b.FoeStrikes,
+        ["我剑出手"] = b => b.Striking[b.Blade],
+        ["我剑没出手"] = b => !b.Striking[b.Blade],
+        ["血比对手多"] = b => b.W.HP[b.Side] > b.W.HP[1 - b.Side] + 5,
+        ["血比对手少"] = b => b.W.HP[b.Side] < b.W.HP[1 - b.Side] - 5,
+    };
+
+    static Rule Parse(string line)
+    {
+        string[] p = line.Split('；', ';').Select(x => x.Trim()).ToArray();
+        string how = $"写法是“平时按键；什么时候；做什么；会怎样；错过会怎样”，例如\n{Example}";
+        if (p.Length != 5) throw new Stop($"card.txt 的“核对”要有五段，用分号隔开。{how}");
+        if (!Befores.Contains(p[0])) throw new Stop($"第一段是平时怎么按，可以写 {string.Join(" ", Befores)}，不是“{p[0]}”");
+        if (!Deeds.Contains(p[2])) throw new Stop($"第三段是做什么，可以写 {string.Join(" ", Deeds)}，不是“{p[2]}”");
+        if (!Costs.Contains(p[4])) throw new Stop($"第五段是错过会怎样，可以写 {string.Join(" ", Costs)}，不是“{p[4]}”");
+        var tests = p[1].Split('且').Select(x => x.Trim()).Select(Condition).ToArray();
+        Match effect = Regex.Match(p[3], $"^({string.Join("|", Gauges.Keys)})变(近|远|快|慢|多|少|高|低)$");
+        if (!effect.Success) throw new Stop($"第四段是会怎样，写成“{string.Join("”“", Gauges.Keys)}”加上 变近 变远 变快 变慢 变多 变少 变高 变低，不是“{p[3]}”");
+        var gauge = Gauges[effect.Groups[1].Value];
+        return new Rule(b => tests.All(t => t(b)), p[0], p[2], p[3], gauge.Read, effect.Groups[2].Value is "远" or "快" or "多" or "高" ? 1 : -1, gauge.Least, p[4]);
+    }
+
+    static Func<Bout, bool> Condition(string text)
+    {
+        if (Signs.TryGetValue(text, out var sign)) return sign;
+        Match m = Regex.Match(text, $@"^({string.Join("|", Gauges.Keys)})(大于|小于)([\d.]+)$");
+        if (!m.Success || !float.TryParse(m.Groups[3].Value, out float limit)) throw new Stop($"第二段是什么时候，可以写 {string.Join(" ", Signs.Keys)}，或 {string.Join(" ", Gauges.Keys)} 加上“大于4”“小于10”，用“且”连接，不是“{text}”");
+        var read = Gauges[m.Groups[1].Value].Read;
+        bool more = m.Groups[2].Value == "大于";
+        return b => more == read(b.W, b.Side, b.Blade) > limit;
+    }
+
+    // Playing ----------------------------------------------------------------------------
+
+    /// <summary>One fight that can be played again up to any moment. The person holds weapon 1.</summary>
+    sealed class Bout
+    {
+        readonly Loadout mine, foe;
+        readonly int seed;
+        readonly Rule rule;
+        public readonly int Side;
+        public Arena W;
+        bool left, right, coming;
+        int tapUntil;
+        readonly Queue<bool> seen = new();
+
+        public Bout(Loadout mine, Loadout foe, int seed, int round, Rule rule)
+        {
+            (this.mine, this.foe, this.seed, this.rule, Side) = (mine, foe, seed, rule, round & 1);
+            W = Side == 0 ? new Arena(Laws.Draft02, mine, foe) : new Arena(Laws.Draft02, foe, mine);
+            Striking = new bool[W.B.Length];
+            Spawn.Place(W, 8 + round / 2 % 3 * 4);
+            var random = new Random(1000 + seed);
+            for (int side = 0; side < 2; side++)
+            {
+                var off = new V((float)random.NextDouble() * 4 - 2, (float)random.NextDouble() * 3, 0);
+                for (int b = side; b < W.B.Length; b += 2) if (W.B[b] != null) W.B[b].P += off;
+            }
+        }
+
+        public int Blade => 2 + Side;
+        public bool Holds => rule.Holds(this);
+        public readonly bool[] Striking;
+        public bool FoeStrikes => Enumerable.Range(1, W.WeaponSlots).Any(i => Striking[2 * i + 1 - Side]);
+
+        void Watch()
+        {
+            for (int i = 2; i < 2 + 2 * W.WeaponSlots; i++)
+            {
+                if (W.B[i] == null) continue;
+                V to = W.B[1 - i % 2].P - W.B[i].P, approach = W.B[i].Velocity - W.B[1 - i % 2].Velocity;
+                float own = (W.B[i].Velocity - W.B[i % 2].Velocity).Length(), closing = to.Length() > .01f ? V.Dot(approach, to) / to.Length() : 0;
+                Striking[i] = Striking[i] ? own > 5 && closing > 2 : own > 8 && closing > 7 && closing > .6f * approach.Length();
+            }
+        }
+
+        public void Step(bool act)
+        {
+            InputFrame f = AgentPilot.Read(W, Side);
+            seen.Enqueue(W.Echo[Side].Valid);
+            bool now = seen.Count > React && seen.Dequeue();
+            if (now && !coming) tapUntil = W.Tick + Act;
+            coming = now;
+            left = rule.Before == "按住左键" || rule.Before == "来剑点左键" && W.Tick < tapUntil;
+            right = rule.Before == "按住右键";
+            V to = W.B[1 - Side].P - W.B[Side].P;
+            if (act)
+                switch (rule.Do)
+                {
+                    case "按左键": left = true; right = false; break;
+                    case "松左键": left = false; tapUntil = 0; break;
+                    // As in the game: a newer tap ends an older one, but not a key that is held down.
+                    case "按右键": right = true; if (rule.Before == "来剑点左键") { left = false; tapUntil = 0; } break;
+                    case "松右键": right = false; break;
+                    case "后退": f.Move = Flat(-to); break;
+                    case "上前": f.Move = Flat(to); break;
+                    case "去灵脉": f.Move = Flat(W.Laws.Vein - W.B[Side].P); break;
+                    case "横移": f.Move = Aside(W, Side); break;
+                }
+            (f.Held, f.Alt, f.Focus) = (left, right, 1);
+            InputFrame g = AgentPilot.Read(W, 1 - Side);
+            W.Step(Side == 0 ? f : g, Side == 0 ? g : f);
+            Watch();
+        }
+
+        public double Won => W.Winner < 0 ? .5 : W.Winner == Side ? 1 : 0;
+    }
+
+    readonly record struct Moment(int Fight, int At, int Lasts);
+    readonly record struct Effect(double Change, double Hurt, double Hit, double Qi, double Vein);
+
+    public sealed class Verdict
+    {
+        public double PerMinute, Lasts, Happens, Opposite, Hurt, Hit, Qi, Vein, With, Without, Doubt, Slow, Mindless, Margin;
+        public string Way;
+        public int Moments, Fights;
+        public List<string> Problems = new();
+    }
+
+    /// <summary>The same fights for every rule, so that two ways of playing them can be compared one by one.</summary>
+    sealed class Hall
+    {
+        readonly Loadout mine;
+        readonly Loadout[] others;
+        readonly int rounds, first;
+        public readonly int[] All;
+
+        public Hall(string kit, List<string> foes, int rounds, int first)
+        {
+            mine = Hands.Load(kit);
+            others = foes.Where(f => Kits.Name(f).Split('@')[0] != Kits.Name(kit).Split('@')[0]).Select(Hands.Load).ToArray();
+            if (others.Length == 0) throw new Stop("没有可以打的对手，同名的不算");
+            (this.rounds, this.first) = (rounds, first);
+            All = Enumerable.Range(0, others.Length * rounds).ToArray();
+        }
+
+        public Bout New(int i, Rule rule) => new(mine, others[i / rounds], first + i, i % rounds, rule);
+
+        /// <summary>Plays as usual, noting when the moment of every rule comes and how long it stays. The rules must share their usual keys.</summary>
+        public (List<Moment>[] Moments, double Won, int Ticks)[] Usual(Rule[] rules) => Engine.Map(All, i =>
+        {
+            Bout b = New(i, rules[0]);
+            var moments = rules.Select(_ => new List<Moment>()).ToArray();
+            var since = rules.Select(_ => -1).ToArray();
+            void Look(bool last)
+            {
+                for (int k = 0; k < rules.Length; k++)
+                {
+                    bool holds = !last && rules[k].Holds(b);
+                    if (holds && since[k] < 0) since[k] = b.W.Tick;
+                    if (!holds && since[k] >= 0) { moments[k].Add(new Moment(i, since[k], b.W.Tick - since[k])); since[k] = -1; }
+                }
+            }
+            while (!b.W.Finished) { Look(false); b.Step(false); }
+            Look(true);
+            return (moments, b.Won, b.W.Tick);
+        }).ToArray();
+
+        /// <summary>Doing it a reaction time after the moment is seen, at least as long as a tap lasts, and for as long as it is seen.</summary>
+        public double[] Heeding(Rule rule, int react) => Engine.Map(All, i =>
+        {
+            Bout b = New(i, rule);
+            var seen = new Queue<bool>();
+            bool on = false;
+            int until = 0;
+            while (!b.W.Finished)
+            {
+                int t = b.W.Tick;
+                seen.Enqueue(b.Holds);
+                bool now = seen.Count > react && seen.Dequeue();
+                if (now) until = Math.Max(until, on ? t + 1 : t + Act);
+                on = now;
+                b.Step(t < until);
+            }
+            return b.Won;
+        }).ToArray();
+
+        /// <summary>The better of the two ways that need no judgement: no keys at all, or the left one held down.</summary>
+        public (string Way, double[] Won) Mindless()
+        {
+            Rule Only(string before) => new((b) => false, before, "按左键", "", null, 1, 0, "没区别");
+            double[] Play(string before) => Engine.Map(All, i => { Bout b = New(i, Only(before)); while (!b.W.Finished) b.Step(false); return b.Won; }).ToArray();
+            double[] idle = Play("不按"), held = Play("按住左键");
+            return held.Average() >= idle.Average() ? ("一直按住左键", held) : ("什么都不按", idle);
+        }
+    }
+
+    /// <summary>Two standard errors of the mean difference between the same fights played in two ways.</summary>
+    static double Doubt(double[] a, double[] b)
+    {
+        double[] gain = a.Zip(b, (x, y) => x - y).ToArray();
+        double mean = gain.Average();
+        return 2 * Math.Sqrt(gain.Average(g => (g - mean) * (g - mean)) / gain.Length);
+    }
+
+    static Verdict Judge(Hall hall, Rule rule, (List<Moment> Moments, double Won, int Ticks)[] usual, bool closely)
+    {
+        double[] heeded = hall.Heeding(rule, React);
+        Bout New(int i) => hall.New(i, rule);
+
+        // From single moments, with and without.
+        var picked = !closely ? Array.Empty<Moment>() : usual.SelectMany(u => u.Moments.Where(m => m.Lasts >= 6).Take(3)).ToArray();
+        var effects = Engine.Map(picked, m =>
+        {
+            (double Gauge, double Hurt, double Hit, double Qi, double Vein, int Ticks) Go(bool act)
+            {
+                Bout b = New(m.Fight);
+                int start = m.At + React, count = 0;
+                double sum = 0, own = 0, other = 0, vein = 0;
+                double Held() => (b.W.VeinHeld[b.Side] - b.W.VeinHeld[1 - b.Side]) / 60.0;
+                while (!b.W.Finished && b.W.Tick < start + After)
+                {
+                    int t = b.W.Tick;
+                    if (t == start) (own, other, vein) = (b.W.HP[b.Side], b.W.HP[1 - b.Side], Held());
+                    b.Step(act && t >= start && t < start + Act);
+                    if (t >= start + Window / 2 && t < start + Window) { sum += rule.Gauge(b.W, b.Side, b.Blade); count++; }
+                }
+                return (count == 0 ? double.NaN : sum / count, own - b.W.HP[b.Side], other - b.W.HP[1 - b.Side], b.W.Qi[b.Side] / b.W.Laws.Qi * 100, Held() - vein, b.W.Tick);
+            }
+            var no = Go(false);
+            var yes = Go(true);
+            return new Effect(yes.Gauge - no.Gauge, yes.Hurt - no.Hurt, yes.Hit - no.Hit, yes.Qi - no.Qi, yes.Vein - no.Vein);
+        }).Where(e => !double.IsNaN(e.Change)).ToArray();
+
+        double minutes = usual.Sum(u => u.Ticks) / 3600.0;
+        var durations = usual.SelectMany(u => u.Moments).Select(m => m.Lasts / 60.0).OrderBy(x => x).ToArray();
+        var v = new Verdict { Fights = hall.All.Length, Doubt = Doubt(heeded, usual.Select(u => u.Won).ToArray()), Moments = effects.Length, PerMinute = durations.Length / minutes, Lasts = durations.Length == 0 ? 0 : durations[durations.Length / 2], With = heeded.Average(), Without = usual.Average(u => u.Won) };
+        if (closely)
+        {
+            v.Slow = hall.Heeding(rule, 2 * React).Average();
+            (v.Way, double[] plain) = hall.Mindless();
+            (v.Mindless, v.Margin) = (plain.Average(), Math.Max(Matters, Doubt(heeded, plain)));
+        }
+        if (effects.Length > 0)
+        {
+            v.Happens = effects.Average(e => e.Change * rule.Sign > rule.Least ? 1.0 : 0);
+            v.Opposite = effects.Average(e => -e.Change * rule.Sign > rule.Least ? 1.0 : 0);
+            (v.Vein, v.Hurt, v.Hit, v.Qi) = (effects.Average(e => e.Vein), effects.Average(e => e.Hurt), effects.Average(e => e.Hit), effects.Average(e => e.Qi));
+        }
+        return v;
+    }
+
+    /// <summary>Tries many simple habits, to see which decision of a person is worth anything with this loadout.</summary>
+    public static void Search(string kit, List<string> foes)
+    {
+        if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
+        string[] when = { "敌剑出手", "敌剑没出手", "来剑", "我剑出手且敌剑出手", "剑离身大于4且敌剑出手", "剑离身小于3且敌剑没出手", "剑离敌小于4", "剑离敌大于8", "相距小于6", "相距大于12", "灵力小于25", "灵力大于60", "敌灵力小于20", "血比对手多", "血比对手少" };
+        // Many habits a few times, then the promising ones again in other fights: the best of many is partly luck.
+        var tries = from before in new[] { "按住左键", "来剑点左键", "不按" } from deed in Deeds from w in when
+                    where deed != "松右键" && !(deed == "松左键" && before != "按住左键") && !(deed == "按左键" && before == "按住左键")
+                    select $"{before}；{w}；{deed}；剑离身变近；没区别";
+        List<(string Text, Verdict V)> Play(IEnumerable<string> texts, int rounds, int first)
+        {
+            var hall = new Hall(kit, foes, rounds, first);
+            var found = new List<(string, Verdict)>();
+            foreach (var group in texts.GroupBy(t => t.Split('；')[0]))
+            {
+                string[] list = group.ToArray();
+                Rule[] rules = list.Select(Parse).ToArray();
+                var usual = hall.Usual(rules);
+                for (int k = 0; k < list.Length; k++)
+                {
+                    int n = k;
+                    if (usual.Sum(u => u.Moments[n].Count) * 3600.0 / usual.Sum(u => u.Ticks) < 1) continue;
+                    found.Add((list[k], Judge(hall, rules[k], usual.Select(u => (u.Moments[n], u.Won, u.Ticks)).ToArray(), false)));
+                }
+            }
+            return found;
+        }
+        var some = Play(tries, 3, 200000).Where(r => r.V.Lasts >= .3).ToList();
+        var promising = some.Where(r => !r.Text.StartsWith("不按")).OrderByDescending(r => r.V.With - r.V.Without).Take(8)
+            .Concat(some.Where(r => r.Text.Contains("；按右键；") || r.Text.Contains("；松左键；")).OrderByDescending(r => r.V.With - r.V.Without).Take(4))
+            .Concat(some.Where(r => r.Text.StartsWith("不按")).OrderByDescending(r => r.V.With - r.V.Without).Take(2)).Select(r => r.Text).Distinct();
+        var rows = Play(promising, 20, 100000);
+        Console.WriteLine($"{Kits.Name(kit)}：试了 {some.Count} 种“看到什么就做什么”，有希望的再各打 {rows.Select(r => r.V.Fights).FirstOrDefault()} 场，按照做后的胜率排序");
+        var plain = new Hall(kit, foes, 20, 100000).Mindless();
+        Console.WriteLine($"不动脑的按法里最好的是{plain.Way}，胜率 {plain.Won.Average():P0}。比它高才算判断有用");
+        Console.WriteLine("平时 | 看到 | 就 | 胜率 不理会→照做（误差） | 每分钟几次 | 持续几秒");
+        foreach (var (text, v) in rows.OrderByDescending(r => r.V.With))
+        {
+            string[] p = text.Split('；');
+            Console.WriteLine($"{p[0]} | {p[1]} | {p[2]} | {v.Without:P0}→{v.With:P0}（±{v.Doubt * 100:F0}） | {v.PerMinute:F0} | {v.Lasts:F1}");
+        }
+        Console.WriteLine("收益比误差小就不算数。挑一个合你想法的写进 card.txt，再用 forge card 核对。都差不多时，就说明这套不靠临场判断。");
+    }
+
+    /// <summary>How much a version wins when the person makes the choice of a card, for compare. Null if the card has none.</summary>
+    public static Func<string, double> Choice(string kit, List<string> foes)
+    {
+        string file = Path.Combine(kit, FileName);
+        if (!File.Exists(file) || !Read(file).TryGetValue("核对", out string claim)) return null;
+        Rule rule = Parse(claim);
+        return version => new Hall(version, foes, 12, 0).Heeding(rule, React).Average();
+    }
+
+    // Saying it --------------------------------------------------------------------------
+
+    const double Matters = .05;
+
+    static void Weigh(Verdict v, Rule rule)
+    {
+        if (v.Moments < 10) { v.Problems.Add($"卡上说的时机几乎遇不到，{v.Fights} 场里只有 {v.Moments} 次。放宽“什么时候”"); return; }
+        if (v.Happens < .5) v.Problems.Add($"“{rule.Do}”以后“{rule.Text}”只在 {v.Happens:P0} 的时候发生{(v.Opposite > v.Happens ? $"，反过来的占 {v.Opposite:P0}" : "")}。改卡，或改功法");
+        if (v.PerMinute < 1) v.Problems.Add($"这个时机平均每分钟只有 {v.PerMinute:F1} 次，玩家多半等不到");
+        if (v.Lasts < .3) v.Problems.Add($"这个时机一般只有 {v.Lasts:F1} 秒，人看清再按要 0.25 秒以上，多半来不及。换一个更早的信号");
+        bool true_ = rule.Cost switch { "多挨打" => v.Hurt < -.3, "少打中" => v.Hit > .3, "费灵力" => v.Qi > 2, "丢灵脉" => v.Vein > .1, _ => v.Hurt > -.3 && v.Hit < .3 };
+        if (!true_) v.Problems.Add($"“错过{rule.Cost}”不对：照做以后 3 秒内，自己掉血 {v.Hurt:+0.0;-0.0;0}，对手掉血 {v.Hit:+0.0;-0.0;0}，灵力 {v.Qi:+0;-0;0} 个百分点，独占灵脉 {v.Vein:+0.0;-0.0;0} 秒");
+        if (v.With < v.Without - Math.Max(Matters, v.Doubt)) v.Problems.Add($"照卡上做反而更容易输：{v.With:P0}，不理会 {v.Without:P0}。换一个时机或选择");
+    }
+
+    static string Sum(Verdict v)
+    {
+        string plain = v.Way == "什么都不按" ? "不按键" : "只按住左键";
+        return v.With > v.Mindless + v.Margin ? $"看准了做赢 {v.With * 100:F0}%，{plain}赢 {v.Mindless * 100:F0}%" :
+            v.With < v.Mindless - v.Margin ? $"看准了做赢 {v.With * 100:F0}%，还不如{plain}的 {v.Mindless * 100:F0}%" : $"看准了做赢 {v.With * 100:F0}%，{plain}也赢 {v.Mindless * 100:F0}%";
+    }
+
+    /// <summary>The text of a file, without what the forge itself adds to a card.</summary>
+    public static string Unmeasured(string file) => Path.GetFileName(file) != FileName ? File.ReadAllText(file) :
+        string.Join("\n", File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|印记)[：:]")));
+
+    /// <summary>Changes with the moves and with what the card claims, not with the wording.</summary>
+    static string Seal(string kit, string claim)
+    {
+        var all = new StringBuilder(claim);
+        foreach (string f in Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal))
+            all.Append('\n').Append(Path.GetFileName(f)).Append('\n').AppendJoin('\n', File.ReadAllLines(f).Select(l => string.Join(" ", l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries))).Where(l => l != ""));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())))[..12].ToLowerInvariant();
+    }
+
+    /// <summary>What check has to say about the card, without playing.</summary>
+    public static IEnumerable<string> Advice(string kit)
+    {
+        string file = Path.Combine(kit, FileName);
+        if (!File.Exists(file)) { yield return $"缺少 {FileName}：告诉玩家平时怎么打、能改变哪一个选择、什么时候做、错过会怎样。写法见手册“操作卡”"; yield break; }
+        var card = Read(file);
+        bool none = card.TryGetValue("选择", out string choice) && choice.StartsWith("没有");
+        foreach (string w in none ? new[] { "平时", "选择" } : Words)
+            if (!card.TryGetValue(w, out string text)) yield return $"{FileName}：缺少“{w}：…”这一行";
+            else if (text.Length > 20) yield return $"{FileName}：“{w}”有 {text.Length} 个字，最好不超过 20 个";
+        if (!none && !card.ContainsKey("核对")) { yield return $"{FileName}：缺少“核对：…”这一行，没法知道卡上说的是不是真的"; yield break; }
+        if (!card.ContainsKey("实测") || !card.TryGetValue("印记", out string seal) || seal != Seal(kit, card.GetValueOrDefault("核对", "没有")))
+            yield return $"{FileName}：还没核对，或核对后又改过招式。运行 forge card {Kits.Name(kit)}";
+    }
+
+    public static bool Show(string kit, List<string> foes, bool write)
+    {
+        string file = Path.Combine(kit, FileName);
+        if (!File.Exists(file)) throw new Stop($"{Kits.Name(kit)} 还没有 {FileName}。例如\n{Example}");
+        if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
+        var card = Read(file);
+        foreach (string w in Words) if (card.TryGetValue(w, out string text)) Console.WriteLine($"{w}：{text}");
+        string line;
+        var problems = new List<string>();
+        string claim = card.GetValueOrDefault("核对", "没有");
+        if (card.GetValueOrDefault("选择", "").StartsWith("没有"))
+        {
+            var (idle, held, best, way) = Hands.Best(kit, foes);
+            Console.WriteLine($"\n核对：什么都不按 {idle:P0}，一直按住左键 {held:P0}，所有按法里最好的是“{way}” {best:P0}");
+            if (best > Math.Max(idle, held) + .1) problems.Add($"其实挑时机有用：“{way}”明显更好，把它写成选择");
+            if (held > idle + .1 && !card.Values.Any(t => t.Contains("左键"))) problems.Add("要按住左键才打得好，写进“平时”或“选择”");
+            line = held > idle + .1 ? $"按住左键赢 {held * 100:F0}%，专心走位就好" : $"不按键也赢 {idle * 100:F0}%，专心走位就好";
+        }
+        else
+        {
+            if (!card.ContainsKey("核对")) throw new Stop($"{FileName} 缺少“核对：…”这一行。例如\n{Example}");
+            Rule rule = Parse(claim);
+            var hall = new Hall(kit, foes, Rounds, 0);
+            Verdict v = Judge(hall, rule, hall.Usual(new[] { rule }).Select(u => (u.Moments[0], u.Won, u.Ticks)).ToArray(), true);
+            Weigh(v, rule);
+            problems = v.Problems;
+            Console.WriteLine($"\n核对：{claim}");
+            Console.WriteLine($"  时机：每分钟约 {v.PerMinute:F0} 次，一般持续 {v.Lasts:F1} 秒");
+            Console.WriteLine($"  动作：从同一局面按与不按各走一遍，共 {v.Moments} 次，“{rule.Text}”发生了 {v.Happens:P0}");
+            Console.WriteLine($"  后果：照做以后 3 秒内，自己掉血 {v.Hurt:+0.0;-0.0;0}，对手掉血 {v.Hit:+0.0;-0.0;0}，灵力 {v.Qi:+0;-0;0} 个百分点，独占灵脉 {v.Vein:+0.0;-0.0;0} 秒");
+            Console.WriteLine($"  强不强：{v.Fights} 场，平时那样按、从不临场判断，胜率 {v.Without:P0}");
+            Console.WriteLine($"  判断有没有用：每次看到就做，胜率 {v.With:P0}，差 {(v.With - v.Without) * 100:+0;-0;0} 个百分点，误差约 {v.Doubt * 100:F0}；反应慢到 0.5 秒时 {v.Slow:P0}");
+            Console.WriteLine($"  不动脑的按法里最好的：{v.Way}，胜率 {v.Mindless:P0}");
+            if (v.With <= v.Mindless + v.Margin) Console.WriteLine("  所以这个选择不会多赢。可以保留它当特色，也可以用 --find 换一个更有用的");
+            else if (v.Slow < v.Mindless + (v.With - v.Mindless) / 3) Console.WriteLine("  反应慢半拍好处就没了。时机最好换成更早看得到的信号");
+            line = Sum(v);
+        }
+        foreach (string p in problems) Console.WriteLine("不符  " + p);
+        if (problems.Count > 0) { Console.WriteLine("卡片还不能用，改好后再核对一次"); return false; }
+        Console.WriteLine($"\n实测：{line}");
+        if (write)
+        {
+            var kept = File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|印记)[：:]")).Select(l => l.TrimEnd()).ToList();
+            while (kept.Count > 0 && kept[^1] == "") kept.RemoveAt(kept.Count - 1);
+            File.WriteAllText(file, string.Join("\n", kept.Append("实测：" + line).Append("印记：" + Seal(kit, claim))) + "\n");
+            Console.WriteLine($"已写进 {FileName}，游戏会把它给玩家看");
+        }
+        return true;
+    }
+}

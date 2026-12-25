@@ -1,7 +1,7 @@
 mindsea/2
 # 退到身后远处蓄势，再全速一击
 # 左键：蓄好了就出剑
-# 松开：停在身后等着
+# 松开：这一剑刺完，再停到身后
 # 右键：不等蓄势，就近快刺
 between sub foe home
 line unit between

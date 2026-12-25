@@ -14,6 +14,8 @@ static class Program
 
         forge check <名字>                      能不能上场，占多少神识，还缺什么
         forge keys <名字>                       玩家按每个键会发生什么
+        forge card <名字> [--find] [--vs 对手…]       核对操作卡 card.txt：卡上说的时机、动作、代价是不是真的
+                                                --find 先找找哪种临场判断有用
         forge try <名字> [--vs 对手…] [--hold 0.6] [--right]
                                                 和陪练各打 6 场，看每个部件起了什么作用
                                                 --hold 0.6 表示只在六成时间里按住左键，模拟真人；--hold 0 看一直松手会怎样
@@ -57,7 +59,7 @@ static class Program
         {
             if (!args[i].StartsWith("--")) { words.Add(args[i]); continue; }
             string key = args[i];
-            if (key == "--right") { options[key] = null; continue; }
+            if (key is "--right" or "--find") { options[key] = null; continue; }
             if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every" or "--to")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
             options[key] = new List<string>();
             // --vs takes every following name, the others take one number.
@@ -77,7 +79,7 @@ static class Program
         if (verb == "play") { Play.Run().GetAwaiter().GetResult(); return 0; }
         if (verb == "list") { Kits.List(); return 0; }
         if (verb == "review") { Reports.Review(words.ElementAtOrDefault(1), Number("--start", 0), Number("--end", 600), Number("--every", 1)); return 0; }
-        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
+        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "card" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
         if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
 
         string kit = Kits.Find(words[1]);
@@ -97,6 +99,8 @@ static class Program
             case "compare": Versions.Compare(kit, words.Skip(2).Select(Version).ToList(), foes); break;
             case "back": Versions.Back(kit, words.Count > 2 ? Version(words[2]) : null); break;
             case "check": return Kits.Check(kit) ? 0 : 1;
+            case "card" when options.ContainsKey("--find"): Card.Search(kit, foes); break;
+            case "card": return Card.Show(kit, foes, named == null) ? 0 : 1;
             case "keys": Kits.PrintKeys(kit); break;
             case "hands": Hands.Try(kit, foes); break;
             case "tune": Reports.Tune(kit, words.Skip(2).ToList(), foes, Hold()); break;

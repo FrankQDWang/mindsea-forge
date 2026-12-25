@@ -125,6 +125,18 @@ sealed class Hands
         return (Won("一直按住左键"), Won("来剑才点左键"), n);
     }
 
+    /// <summary>Pressing nothing, holding the left key, and the way of pressing that wins most.</summary>
+    public static (double Idle, double Held, double Best, string Way) Best(string kit, List<string> foes)
+    {
+        const int rounds = 12;
+        Loadout mine = Load(kit);
+        Loadout[] others = foes.Where(f => Kits.Name(f) != Kits.Name(kit)).Select(Load).ToArray();
+        int[] all = Enumerable.Range(0, others.Length * rounds).ToArray();
+        var rows = Ways.Where(w => w.Fits(mine)).Select(w => (w, Won: Engine.Map(all, i => Fight(mine, others[i / rounds], i % rounds, w, i).Won).Average())).ToList();
+        var best = rows.OrderByDescending(r => r.Won).First();
+        return (rows.First(r => r.w == Ways[1]).Won, rows.First(r => r.w == Ways[0]).Won, best.Won, best.w.Name);
+    }
+
     static (double Won, double Vein, double Dry) Fight(Loadout mine, Loadout foe, int round, Way way, int seed)
     {
         int seat = round & 1;

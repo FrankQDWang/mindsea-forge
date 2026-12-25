@@ -35,14 +35,14 @@ jobs:
           Expand-Archive mindsea-forge-windows.zip kit
           cd kit
           $ErrorActionPreference = "Stop"
-          foreach ($c in "list", "check 回马", "keys 回马", "try 回马", "trace 坠岳 --right --end 1", "publish 回马", "install", "install") {
+          foreach ($c in "list", "check 回马", "keys 回马", "card 回马", "try 回马", "trace 坠岳 --right --end 1", "publish 回马", "install", "install") {
             .\forge.exe $c.Split(" "); if ($LASTEXITCODE) { exit 1 }
           }
       - if: runner.os != 'Windows'
         run: |
           unzip -q mindsea-forge-${{ matrix.zip }}.zip -d kit
           cd kit
-          ./forge list && ./forge check 回马 && ./forge keys 回马 && ./forge try 回马 && ./forge trace 坠岳 --right --end 1 && ./forge publish 回马 && ./forge install && cd "$MINDSEA_HOME" && ls -A && ./forge list
+          ./forge list && ./forge check 回马 && ./forge keys 回马 && ./forge card 回马 && ./forge try 回马 && ./forge trace 坠岳 --right --end 1 && ./forge publish 回马 && ./forge install && cd "$MINDSEA_HOME" && ls -A && ./forge list
   try-mac:      # apart, because Mac runners can queue for a long time and the release should not wait for them
     needs: pack
     runs-on: macos-latest

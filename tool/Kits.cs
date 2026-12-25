@@ -50,7 +50,7 @@ static class Kits
     {
         int code = Trials.Run(new[] { "check", kit });
         Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
-        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
+        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
         return code == 0;
     }
 
@@ -203,7 +203,7 @@ static class Kits
         Directory.CreateDirectory(Game);
         string fresh = Path.Combine(Game, ".new-" + Guid.NewGuid().ToString("N"));      // the game skips names starting with a dot
         Directory.CreateDirectory(fresh);
-        foreach (string f in Directory.GetFiles(kit).Where(f => f.EndsWith(".mind") || Path.GetFileName(f) is "note.md" or "looks.txt"))
+        foreach (string f in Directory.GetFiles(kit).Where(f => f.EndsWith(".mind") || Path.GetFileName(f) is "note.md" or "looks.txt" or Card.FileName))
             File.Copy(f, Path.Combine(fresh, Path.GetFileName(f)));
         if (Directory.Exists(target))
         {
