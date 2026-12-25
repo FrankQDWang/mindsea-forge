@@ -1,5 +1,6 @@
 mindsea/2
 # 听你指挥；你不动时绕着对手走
+# 移动：听方向键，松手时绕着对手走
 across cross up foe
 circle unit across
 slight num 0.05

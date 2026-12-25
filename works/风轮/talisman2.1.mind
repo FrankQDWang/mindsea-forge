@@ -1,5 +1,6 @@
 mindsea/3
 # 飞剑切到对手三米内时，再加一把劲
+# 自动：剑切到近处时再加一把劲
 range len foe
 three num 3
 close lt range three

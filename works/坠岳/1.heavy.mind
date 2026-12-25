@@ -1,6 +1,8 @@
 mindsea/2
 # 升到对手头顶，再追着砸下来
-# 松开主键：悬在对手头顶等着
+# 左键：升到对手头顶，灵力够就砸
+# 松开：悬在对手头顶等着
+# 右键：收回来，挡在你身前
 # 先占住对手头顶七米处
 lift num 7
 high scale up lift
@@ -9,12 +11,11 @@ two num 2
 climb scale perch two
 rise add climb drift
 # 砸：在对手看来是笔直冲过去
-range len foe
 toward unit foe
 speed num 12
 rush scale toward speed
 slam add rush drift
-# 高出五米、灵力够才开始砸，碰到为止
+# 高出五米、灵力够才开始砸，碰到为止。r0 记着出剑时离对手多远，收剑时是零
 height dot foe up
 enough num -5
 high_up lt height enough
@@ -22,16 +23,19 @@ half num 0.3
 rich lt half qi
 top both high_up rich
 ready both top held
-touch num 1.3
-clear lt touch range
+touch num 1.5
 mark len r0
-was lt touch mark
-still both clear was
+still lt touch mark
 go either ready still
-flag select go high zero
+flag select go foe zero
 save0 flag
 aimed select go slam rise
-want select visible aimed pilot
+# 护身：停在自己人身前一米，朝着对手那边
+post add home toward
+back scale post two
+rest add back pilot
+hunt select visible aimed rest
+want select alt rest hunt
 error sub want vel
 gain num 50
 force scale error gain

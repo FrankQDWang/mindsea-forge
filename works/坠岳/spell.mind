@@ -1,5 +1,6 @@
 mindsea/2
 # 钻到对手脚下炸开，把人掀向落下的重剑
+# 施法：灵团钻到对手脚下炸开
 deep num -1.6
 low scale up deep
 spot add foe low

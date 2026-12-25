@@ -1,5 +1,6 @@
 mindsea/3
 # 飞剑从身后刺到近处时，再猛推一把
+# 自动：剑从身后刺近时再推一把
 ahead dot foe home
 nil num 0
 behind lt nil ahead

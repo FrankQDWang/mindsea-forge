@@ -1,0 +1,58 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: macos-latest      # signs the Mac program, which Apple silicon refuses to run unsigned
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: python3 tool/pack.py packages
+      - uses: actions/upload-artifact@v4
+        with: { name: packages, path: packages, compression-level: 0 }
+  try:
+    needs: pack
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, zip: mac-apple }
+          - { os: windows-latest, zip: windows }
+          - { os: ubuntu-latest, zip: linux }
+    runs-on: ${{ matrix.os }}
+    env:
+      MINDSEA_HOME: ${{ github.workspace }}/home
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packages }
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Expand-Archive mindsea-forge-windows.zip kit
+          cd kit
+          $ErrorActionPreference = "Stop"
+          foreach ($c in "list", "check 回马", "keys 回马", "try 回马 --vs 听风", "trace 坠岳 --right --end 1", "publish 回马") {
+            .\forge.exe $c.Split(" "); if ($LASTEXITCODE) { exit 1 }
+          }
+      - if: runner.os != 'Windows'
+        run: |
+          unzip -q mindsea-forge-${{ matrix.zip }}.zip -d kit
+          cd kit
+          ./forge list && ./forge check 回马 && ./forge keys 回马 && ./forge try 回马 --vs 听风 && ./forge trace 坠岳 --right --end 1 && ./forge publish 回马
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: try
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packages }
+      - run: gh release create "$GITHUB_REF_NAME" *.zip --repo "$GITHUB_REPOSITORY" --title "创造台 $GITHUB_REF_NAME" --notes "用法见 README。"
+        env:
+          GH_TOKEN: ${{ github.token }}

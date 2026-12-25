@@ -1,5 +1,6 @@
 mindsea/3
 # 重剑从高处砸落时，再往下压一把
+# 自动：重剑砸落时再压一把
 height dot foe up
 enough num -4
 above lt height enough

@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+/// <summary>A message for the person or their Agent. Nothing else is worth a stack trace.</summary>
+sealed class Stop : Exception { public Stop(string message) : base(message) { } }
+
+static class Program
+{
+    const string Help = """
+        MindSea 创造台：检查、试打、看轨迹、复盘、放进游戏。规则全部由内置的规则引擎裁定。
+
+        forge check <名字>                      能不能上场，占多少神识，还缺什么
+        forge keys <名字>                       玩家按每个键会发生什么
+        forge try <名字> [--vs 对手…] [--hold 0.6] [--right]
+                                                和陪练各打 6 场，看每个部件起了什么作用
+                                                --hold 0.6 表示只在六成时间里按住左键，模拟真人
+                                                --right 表示不按左键，改按右键，用来看变招
+        forge trace <名字> [--vs 对手] [--start 秒] [--end 秒] [--every 秒] [--right]
+                                                逐段看一场里每件东西在哪、多快
+        forge tune <名字> 文件:数字名=数,数… [--vs 对手…] [--hold 0.6]
+                                                把几个数字换着试，排出哪组最好，不改文件
+        forge review [记录名里的几个字] [--start 秒] [--end 秒] [--every 秒]
+                                                看游戏里打过的一场，默认是最近一场
+        forge publish <名字>                    检查后放进游戏
+        forge list                              列出能用的名字
+        """;
+
+    static int Main(string[] args)
+    {
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        if (args.Length > 1 && args[0] == Engine.Verb) return Trials.Run(args[1..]);
+        try { return Run(args); }
+        catch (Exception e) when (e is Stop or IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine("出错：" + e.Message);
+            if (e is UnauthorizedAccessException) Console.Error.WriteLine("多半是 Agent 的沙盒不让写这个位置，请向用户申请许可后重试同一条命令。");
+            return 1;
+        }
+    }
+
+    static int Run(string[] args)
+    {
+        var words = new List<string>();
+        var options = new Dictionary<string, List<string>>();
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (!args[i].StartsWith("--")) { words.Add(args[i]); continue; }
+            string key = args[i];
+            if (key == "--right") { options[key] = null; continue; }
+            if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
+            options[key] = new List<string>();
+            // --vs takes every following name, the others take one number.
+            while (i + 1 < args.Length && !args[i + 1].StartsWith("--") && (key == "--vs" || options[key].Count == 0)) options[key].Add(args[++i]);
+            if (options[key].Count == 0) throw new Stop($"{key} 后面要写值");
+        }
+        double Number(string key, double fallback)
+        {
+            if (!options.TryGetValue(key, out var v)) return fallback;
+            return double.TryParse(v[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ? x : throw new Stop($"{key} 后面要写数字，不是 {v[0]}");
+        }
+        string Hold() => options.ContainsKey("--hold") ? Number("--hold", 1).ToString("0.###", CultureInfo.InvariantCulture) : null;
+
+        string verb = words.Count > 0 ? words[0] : "help";
+        if (verb == "help") { Console.WriteLine(Help); return 0; }
+        if (verb == "list") { Kits.List(); return 0; }
+        if (verb == "review") { Reports.Review(words.ElementAtOrDefault(1), Number("--start", 0), Number("--end", 600), Number("--every", 1)); return 0; }
+        if (verb is not ("check" or "keys" or "try" or "trace" or "tune" or "publish")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
+        if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
+
+        string kit = Kits.Find(words[1]);
+        List<string> foes = options.TryGetValue("--vs", out var named) ? named.Select(Kits.Find).ToList() : Kits.Sparring();
+        void Fly(string kit)
+        {
+            if (verb == "try") Reports.Try(kit, foes, Hold());
+            else Reports.Trace(kit, named == null ? Kits.Find("听风") : foes[0], Number("--start", 0), Number("--end", 8), Number("--every", .2));
+        }
+        bool right = options.ContainsKey("--right");
+        if (right && verb is not ("try" or "trace")) throw new Stop("--right 只能和 try、trace 一起用");
+        switch (verb)
+        {
+            case "check": return Kits.Check(kit) ? 0 : 1;
+            case "keys": Kits.PrintKeys(kit); break;
+            case "tune": Reports.Tune(kit, words.Skip(2).ToList(), foes, Hold()); break;
+            case "publish": Kits.Publish(kit); break;
+            default: if (right) Kits.PressingRight(kit, Fly); else Fly(kit); break;
+        }
+        return 0;
+    }
+}

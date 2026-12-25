@@ -1,41 +1,62 @@
-# mindsea-forge
+# MindSea 创造台
 
-MindSea 创造台：用大白话说出想法，Agent 把它写成兵器、功法、法术和符咒，检查、试打、改好，再放进 [游戏](https://github.com/FrankQDWang/mindsea-arena) 里用。
+用大白话说出想法，你自己的 Agent 把它写成兵器、功法、法术和符咒，检查、试打、改好，再放进 [游戏](https://github.com/FrankQDWang/mindsea-arena) 里，由你来操作。
 
-## 怎么用
+Codex、Claude Code、Antigravity 都能用。不需要 API key，也不需要 Unity。
 
-用 Claude Code 打开这个文件夹，直接说想法，例如：
+## 接入你的 Agent
 
-> 我想要一把重剑，先悬到对手头顶，再砸下来。
+把下面这段话发给你的 Agent：
+
+> 从 https://github.com/FrankQDWang/mindsea-forge/releases/latest 下载适合我电脑的压缩包，解压到我的用户文件夹下的 MindSea 文件夹，不要覆盖里面已有的 works 文件夹。然后读里面的 AGENTS.md，告诉我能做什么。
+
+以后用 Agent 打开 `MindSea` 文件夹，直接说想法就行。它会自己读到说明。
+
+想自己动手的话，压缩包这样选：
+
+| 电脑 | 文件 |
+| --- | --- |
+| 苹果芯片的 Mac | `mindsea-forge-mac-apple.zip` |
+| Intel 的 Mac | `mindsea-forge-mac-intel.zip` |
+| Windows | `mindsea-forge-windows.zip` |
+| Linux | `mindsea-forge-linux.zip` |
+
+Mac 上用浏览器下载时，系统会拦住没有经过苹果认证的程序。让 Agent 下载就不会遇到。
+
+## 怎么说想法
+
+> 我想要一把重剑，先悬到对手头顶，再砸下来。右键让它收回来挡在我身前。
 >
 > 做一道符，对手的剑快打到我时，把我的剑拉回来挡。
 >
 > 把“回马”改得更狠一点，慢一些没关系。
-
-打过以后，也可以让它看真实的对战记录：
-
+>
 > 看看我刚才那场，为什么输了？帮我改一改。
 
-做好以后，回到游戏的备战界面就能选到。不满意就接着说哪里不对。
+做好以后，回到游戏的备战界面就能选到，每个键做什么也写在那里。不满意就接着说哪里不对。
 
-不需要 API key。需要装有 Unity 6000.7（用它自带的编译器）和 Python 3。
+所有招式共用一组键：左键主招，右键变招，E 施法，1 和 2 选兵器，方向键走位。细节由招式自己完成。
 
 ## 已有的创造
 
-| 名字 | 想法 |
-| --- | --- |
-| [回马](works/回马) | 飞剑绕到身后，再回头刺 |
-| [坠岳](works/坠岳) | 重剑升到头顶，直砸下来 |
-| [风轮](works/风轮) | 飞剑绕着对手转圈蓄势，再斜切进去 |
-| [双燕](works/双燕) | 两把轻剑从左右横穿 |
-| [借势](works/借势) | 平时护身，撞开来剑后反击 |
+| 名字 | 想法 | 右键 |
+| --- | --- | --- |
+| [回马](works/回马) | 飞剑绕到身后，再回头刺 | 不绕了，直接刺 |
+| [坠岳](works/坠岳) | 重剑升到头顶，直砸下来 | 收回来挡在身前 |
+| [风轮](works/风轮) | 飞剑绕着对手转圈蓄势，再斜切进去 | 立刻切入 |
+| [双燕](works/双燕) | 两把轻剑从左右横穿 | 收回来护在两侧 |
+| [借势](works/借势) | 平时护身，撞开来剑后反击 | 不等来剑，主动出击 |
 
-## 目录
+## 文件夹
 
+- `AGENTS.md`：写给 Agent 的说明，三家都会自动读。`CLAUDE.md` 只是指向它。
 - `works/`：创造出来的配置。
 - `sparring/`：陪练用的几套，取自游戏和规则引擎自带的配置。
 - `docs/手册.md`：写给 Agent 的创作手册。
-- `forge`：检查、试打、看轨迹、调数字、复盘、放进游戏的命令，`./forge -h` 有说明。
-- `core/`：[规则引擎](https://github.com/FrankQDWang/mindsea-core)，一切以它的裁定为准。首次克隆后运行 `git submodule update --init`。
+- `forge`：检查、试打、看轨迹、调数字、复盘、放进游戏的命令。
 
 配置放在 `~/MindSea/Loadouts/`，游戏从那里读取。对战记录在 `~/MindSea/Battles/`，由游戏写入。
+
+## 改源码
+
+`git clone --recurse-submodules` 之后直接运行 `./forge`，它会先编译 `tool/` 和 [规则引擎](https://github.com/FrankQDWang/mindsea-core)。需要 Unity 6000.7 自带的 dotnet，或 .NET 10 SDK。推送 `v` 开头的标签会自动打包、试运行并发布。

@@ -1,6 +1,8 @@
 mindsea/2
 # 先飞到对手右边，站稳了再横穿过去
-# 松开主键：守在对手右边等着
+# 左键：飞到对手右侧，灵力够就横穿
+# 松开：守在对手右边等着
+# 右键：收回来，护在你右边
 between sub foe home
 across cross up between
 side unit across
@@ -10,29 +12,30 @@ perch add foe wing
 three num 3
 climb scale perch three
 rise add climb drift
-range len foe
 toward unit foe
 speed num 21
 rush scale toward speed
 cut add rush drift
-# 到了侧翼、灵力够才出手，碰到为止
-touch num 0.7
+# 到了侧翼、灵力够才出手，碰到为止。r0 记着出剑时离对手多远，收剑时是零
 away len perch
 arrived lt away three
 half num 0.4
 rich lt half qi
 set both arrived rich
 ready both set held
-clear lt touch range
+touch num 1.4
 mark len r0
-was lt touch mark
-still both clear was
+still lt touch mark
 go either ready still
-flag select go wing zero
+flag select go foe zero
 save0 flag
 fly select go cut rise
-want select visible fly pilot
+# 护身：停在自己人身旁一米
+post add home side
+back scale post three
+rest add back pilot
+hunt select visible fly rest
+want select alt rest hunt
 error sub want vel
-gain num 14
-force scale error gain
+force scale error speed
 push force

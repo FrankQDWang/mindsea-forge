@@ -1,5 +1,6 @@
 mindsea/2
 # 绕到对手身后炸开，把人推回来
+# 施法：灵团绕到对手身后炸开
 between sub foe home
 line unit between
 tilt add line up

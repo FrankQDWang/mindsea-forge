@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+/// <summary>Finding, checking and publishing loadouts.</summary>
+static class Kits
+{
+    public static readonly string Root = FindRoot();
+    static readonly string Home = Environment.GetEnvironmentVariable("MINDSEA_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MindSea");
+    static readonly string Game = Path.Combine(Home, "Loadouts");
+    public static readonly string Battles = Path.Combine(Home, "Battles");
+
+    static string FindRoot()
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+            if (File.Exists(Path.Combine(d.FullName, "docs", "外观.txt"))) return d.FullName;
+        return Directory.GetCurrentDirectory();
+    }
+
+    static IEnumerable<string> Shelves => new[] { Path.Combine(Root, "works"), Path.Combine(Root, "sparring"), Game, Path.Combine(Root, "core", "Tests~", "Loadouts") };
+
+    static bool IsKit(string path) => Directory.Exists(path) && Directory.EnumerateFiles(path, "*.mind").Any();
+
+    static List<string> On(string shelf) => !Directory.Exists(shelf) ? new() :
+        Directory.GetDirectories(shelf).Where(d => !Path.GetFileName(d).StartsWith('.') && IsKit(d)).OrderBy(d => d, StringComparer.Ordinal).ToList();
+
+    public static List<string> Sparring() => On(Path.Combine(Root, "sparring"));
+
+    public static string Find(string name)
+    {
+        foreach (string p in Shelves.Select(s => Path.Combine(s, name)).Prepend(name))
+            if (IsKit(p)) return Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
+        throw new Stop($"找不到配置 {name}。新的要先写在 {Path.Combine(Root, "works", name)}");
+    }
+
+    public static string Name(string kit) => Path.GetFileName(kit);
+
+    public static void List()
+    {
+        foreach (var (label, shelf) in new[] { ("自己的创造", "works"), ("陪练", "sparring") })
+            Console.WriteLine($"{label}：{string.Join(" ", On(Path.Combine(Root, shelf)).Select(Name))}");
+        Console.WriteLine($"已放进游戏：{string.Join(" ", On(Game).Select(Name))}");
+    }
+
+    // Checking -------------------------------------------------------------------------
+
+    public static bool Check(string kit)
+    {
+        int code = Trials.Run(new[] { "check", kit });
+        foreach (string h in Habits(kit).Concat(Looks(kit))) Console.WriteLine("建议  " + h);
+        return code == 0;
+    }
+
+    static string[] Scripts(string kit) => Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+
+    static bool IsWeapon(string file) => char.IsDigit(Path.GetFileName(file)[0]);
+
+    static readonly string[] Labels = { "左键", "右键", "松开", "移动", "施法", "自动" };
+
+    static List<string> Comments(string file) => File.ReadAllLines(file).Select(l => l.Trim()).Where(l => l.StartsWith('#')).Select(l => l[1..].Trim()).ToList();
+
+    /// <summary>What each key does, written in the file as "# 左键：…". The game shows these lines before a fight.</summary>
+    static List<(string Label, string Text)> Keys(string file) => Comments(file)
+        .Select(c => Regex.Match(c, @"^(\S\S)[：:]\s*(.+)$")).Where(m => m.Success && Labels.Contains(m.Groups[1].Value))
+        .Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
+
+    public static void PrintKeys(string kit)
+    {
+        foreach (string f in Scripts(kit))
+        {
+            Console.WriteLine($"{Path.GetFileName(f)}：{Comments(f).FirstOrDefault()}");
+            foreach (var (label, text) in Keys(f)) Console.WriteLine($"  {label}：{text}");
+        }
+    }
+
+    /// <summary>Things the rules allow but that make a loadout awkward to play.</summary>
+    static IEnumerable<string> Habits(string kit)
+    {
+        foreach (string f in Scripts(kit))
+        {
+            string name = Path.GetFileName(f);
+            var code = File.ReadAllLines(f).SelectMany(l => l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).ToHashSet();
+            var comments = Comments(f);
+            var keys = Keys(f);
+            bool Has(string label) => keys.Any(k => k.Label == label);
+
+            if (comments.Count == 0 || keys.Count > 0 && Regex.IsMatch(comments[0], $"^({string.Join("|", Labels)})[：:]"))
+                yield return $"{name}：缺少简介。第二行写一句 # 开头的话说它做什么，游戏里会显示";
+            else if (comments[0].Length > 25)
+                yield return $"{name}：第一句简介有 {comments[0].Length} 个字，最好不超过 25 个";
+            foreach (var (label, text) in keys)
+                if (text.Length > 20) yield return $"{name}：“{label}”的说明有 {text.Length} 个字，最好不超过 20 个";
+            if (comments.Any(c => Regex.IsMatch(c, $"^({string.Join("|", Labels)}):")))
+                yield return $"{name}：按键说明要用全角冒号“：”，否则游戏认不出来";
+
+            if (IsWeapon(f))
+            {
+                if (!code.Contains("held")) yield return $"{name}：没有用到 held，玩家按不按左键都一样";
+                else foreach (string l in new[] { "左键", "松开" }) if (!Has(l)) yield return $"{name}：缺少一行“# {l}：…”，告诉玩家会发生什么";
+                if (!code.Contains("alt")) yield return Has("右键") ? $"{name}：写了右键的说明，但没有用到 alt" : $"{name}：没有右键变招。用 alt 加一个，例如收剑挡在身前";
+                else if (!Has("右键")) yield return $"{name}：缺少一行“# 右键：…”，告诉玩家会发生什么";
+            }
+            else
+            {
+                string label = name == "body.mind" ? "移动" : name == "spell.mind" ? "施法" : "自动";
+                if (!Has(label)) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
+                if (name == "body.mind" && !code.Contains("stick")) yield return $"{name}：没有用到 stick，玩家的移动键会失效";
+            }
+        }
+        if (!File.Exists(Path.Combine(kit, "note.md"))) yield return "缺少 note.md：第一行写“# 名字”，下面一两句介绍整套";
+    }
+
+    /// <summary>Part names and looks that the game would silently ignore. The list is a copy of the game's own.</summary>
+    static IEnumerable<string> Looks(string kit)
+    {
+        string[][] Rows(string file) => File.ReadAllLines(file).Where(l => l.Trim() != "" && !l.StartsWith('#')).Select(l => l.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).ToArray();
+        var known = Rows(Path.Combine(Root, "docs", "外观.txt")).Select(r => (Kind: r[0], Look: r[1])).ToHashSet();
+        var kinds = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (string f in Scripts(kit))
+        {
+            string[] parts = Path.GetFileName(f).Split('.');
+            if (parts[0] != "body") kinds[parts[0]] = parts[0].StartsWith("talisman") ? "talisman" : parts[0] == "spell" ? "spell" : parts[1];
+        }
+        string file = Path.Combine(kit, "looks.txt");
+        string[][] rows = File.Exists(file) ? Rows(file) : Array.Empty<string[]>();
+        foreach (string[] r in rows)
+        {
+            if (r.Length != 2 || !kinds.TryGetValue(r[0], out string kind))
+                yield return $"looks.txt：看不懂“{string.Join(" ", r)}”，写法是“部件 外观名”，部件有 {string.Join(" ", kinds.Keys)}";
+            else if (!known.Contains((kind, r[1])))
+                yield return $"looks.txt：{r[0]} 没有叫“{r[1]}”的外观，可选：{string.Join(" ", known.Where(k => k.Kind == kind).Select(k => k.Look))}";
+        }
+        var missing = kinds.Keys.Except(rows.Select(r => r[0])).ToList();
+        if (missing.Count > 0) yield return $"looks.txt：{string.Join(" ", missing)} 没选外观，会用默认的。清单在 docs/外观.txt";
+    }
+
+    /// <summary>Hands over a copy in which the two mouse buttons trade places, because the bench only ever presses the left one.</summary>
+    public static void PressingRight(string kit, Action<string> use)
+    {
+        if (!Scripts(kit).Any(f => Regex.IsMatch(Regex.Replace(File.ReadAllText(f), "#.*", ""), @"\balt\b"))) throw new Stop($"{Name(kit)} 没有用到 alt，按右键没有反应");
+        string bench = Directory.CreateTempSubdirectory("forge-").FullName;
+        try
+        {
+            string copy = Directory.CreateDirectory(Path.Combine(bench, Name(kit))).FullName;
+            foreach (string f in Scripts(kit))
+                File.WriteAllText(Path.Combine(copy, Path.GetFileName(f)), Regex.Replace(File.ReadAllText(f), @"\b(held|alt)\b", m => m.Value == "alt" ? "held" : "alt"));
+            use(copy);
+        }
+        finally { Directory.Delete(bench, true); }
+    }
+
+    // Publishing -----------------------------------------------------------------------
+
+    public static void Publish(string kit)
+    {
+        string name = Name(kit), target = Path.Combine(Game, name);
+        if (Directory.Exists(Path.Combine(Root, "sparring", name))) throw new Stop($"{name} 是陪练或游戏自带的名字，放进去可能顶掉自带的那套，请换个名字");
+        if (!Check(kit)) throw new Stop("还不能上场，没有放进游戏");
+        if (Path.GetFullPath(target) == kit) throw new Stop("它已经在游戏的文件夹里了");
+        Directory.CreateDirectory(Game);
+        string fresh = Path.Combine(Game, ".new-" + Guid.NewGuid().ToString("N"));      // the game skips names starting with a dot
+        Directory.CreateDirectory(fresh);
+        foreach (string f in Directory.GetFiles(kit).Where(f => f.EndsWith(".mind") || Path.GetFileName(f) is "note.md" or "looks.txt"))
+            File.Copy(f, Path.Combine(fresh, Path.GetFileName(f)));
+        if (Directory.Exists(target))
+        {
+            string old = Path.Combine(Game, ".old", $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}");
+            Directory.CreateDirectory(Path.GetDirectoryName(old));
+            Directory.Move(target, old);
+            Console.WriteLine("旧的一版收在 " + old);
+        }
+        Directory.Move(fresh, target);
+        Console.WriteLine($"已放进游戏：{target}\n回到游戏的备战界面就能选到");
+    }
+}

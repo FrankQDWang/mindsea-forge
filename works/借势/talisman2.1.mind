@@ -1,5 +1,6 @@
 mindsea/3
 # 来剑逼近时，猛推飞剑去撞开它
+# 自动：来剑近身时猛推飞剑去撞
 seen add home offset
 line unit seen
 power num 12

@@ -1,5 +1,6 @@
 mindsea/2
 # 听你指挥；你不动时去台中央占灵脉，来剑时横向让开
+# 移动：听方向键，松手占灵脉，来剑自己躲
 across cross up vein
 circle unit across
 dist len vein

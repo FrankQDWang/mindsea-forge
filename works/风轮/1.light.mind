@@ -1,6 +1,8 @@
 mindsea/2
 # 绕着对手飞转蓄势，灵力够了就切进去
-# 松开主键：只绕圈，不切入
+# 左键：绕圈攒灵力，够了就切进去
+# 松开：只绕圈，不切入
+# 右键：点一下，不等灵力立刻切入
 range len foe
 toward unit foe
 side cross up foe
@@ -21,13 +23,13 @@ rich lt half qi
 outside lt half gap
 ripe both rich outside
 start both ripe held
-touch num 1.1
-clear lt touch range
-mark dot r0 up
-was lt half mark
-still both was clear
-go either start still
-flag select go up zero
+now either start alt
+# 碰到为止。r0 记着出剑时离对手多远，收剑时是零
+touch num 1.6
+mark len r0
+still lt touch mark
+go either now still
+flag select go foe zero
 save0 flag
 fly select go cut wheel
 want select visible fly pilot
