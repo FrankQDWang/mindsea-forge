@@ -5,7 +5,7 @@ ahead dot foe home
 nil num 0
 behind lt nil ahead
 range len foe
-power num 10
+power num 6.4
 close lt range power
 ready both behind close
 line unit foe

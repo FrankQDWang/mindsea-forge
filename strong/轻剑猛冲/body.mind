@@ -1,0 +1,18 @@
+mindsea/2
+f unit foe
+d len foe
+side cross f up
+u num 0.685
+rise scale up u
+tilt add side rise
+target num 19.329
+error minus d target
+k num 0.555
+bias mul error k
+rad scale f bias
+orbit add tilt rad
+threat unit relative
+evade select incoming threat orbit
+safe select visible evade vein
+do select alt vein safe
+push do

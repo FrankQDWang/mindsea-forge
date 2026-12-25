@@ -2,7 +2,7 @@ mindsea/3
 # 剑追近对手时，再猛推一把
 # 自动：剑追近对手时猛推一把
 range len foe
-reach num 5
+reach num 7.75
 close lt range reach
 speed dot foe vel
 swift num 30

@@ -1,11 +1,11 @@
 mindsea/3
-# 对手走近五米以内，护身的灵团自动撞过去
-# 自动：对手靠近五米就撞过去
+# 对手走近六米以内，护身的灵团自动撞过去
+# 自动：对手靠近六米就撞过去
 range len foe
-near num 5
+near num 6.25
 close lt range near
 line unit foe
-power num 15
+power num 14
 dash scale line power
 when close
 push dash

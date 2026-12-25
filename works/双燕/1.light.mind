@@ -6,14 +6,14 @@ mindsea/2
 between sub foe home
 across cross between up
 side unit across
-wide num 5
+wide num 4
 wing scale side wide
 perch add foe wing
-three num 3
+three num 2.4
 climb scale perch three
 rise add climb drift
 toward unit foe
-speed num 17
+speed num 21.2
 rush scale toward speed
 cut add rush drift
 # 到了侧翼、灵力够才出手，碰到为止。r0 记着出剑时离对手多远，收剑时是零
@@ -23,7 +23,7 @@ half num 0.2
 rich lt half qi
 set both arrived rich
 ready both set held
-touch num 0.8
+touch num 1
 early both alt rich
 now either ready early
 mark len r0

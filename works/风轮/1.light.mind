@@ -9,13 +9,13 @@ side cross up foe
 turn unit side
 cruise num 15
 swing scale turn cruise
-orbit num 7
+orbit num 13.5
 gap minus range orbit
-two num 2
+two num 1.2
 lean mul gap two
 inward scale toward lean
 wheel add swing inward
-speed num 20
+speed num 25
 rush scale toward speed
 cut add rush drift
 half num 0.3
@@ -26,7 +26,7 @@ start both ripe held
 early both alt rich
 now either start early
 # 碰到为止。r0 记着出剑时离对手多远，收剑时是零
-touch num 1.6
+touch num 0.96
 mark len r0
 still lt touch mark
 go either now still

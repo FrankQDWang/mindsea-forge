@@ -6,11 +6,11 @@ left dot foe between
 nil num 0
 past lt left nil
 closing dot vel foe
-swift num 50
+swift num 40
 coming lt swift closing
 ready both past coming
 line unit foe
-power num 11
+power num 8.8
 leap scale line power
 when ready
 push leap

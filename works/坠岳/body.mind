@@ -4,7 +4,7 @@ mindsea/2
 across cross up vein
 circle unit across
 dist len vein
-keep num 1
+keep num 0.75
 gap minus dist keep
 toward unit vein
 pull scale toward gap

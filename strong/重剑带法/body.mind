@@ -1,0 +1,24 @@
+mindsea/2
+tang cross up aim
+lift num 0.243
+rise scale up lift
+swing add tang rise
+circle unit swing
+away sub circle aim
+d len foe
+limit num 20.742
+close lt d limit
+far add circle aim
+curve select close away far
+sweep select visible curve stick
+travel select alt sweep stick
+rr dot relative relative
+app dot relative offset
+tt ratio app rr
+along scale relative tt
+avoid sub along offset
+dodge unit avoid
+trail unit relative
+esc add dodge trail
+out select incoming esc travel
+push out

@@ -4,7 +4,7 @@ mindsea/2
 cross1 cross up vein
 circle unit cross1
 dist len vein
-keep num 2
+keep num 2.73
 gap minus dist keep
 toward unit vein
 radial scale toward gap

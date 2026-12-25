@@ -3,13 +3,13 @@ mindsea/2
 # 自动：哪边来剑就挡哪边
 threat select incoming offset foe
 line unit threat
-reach num 1.2
+reach num 0.9
 out scale line reach
 post add home out
-ease num 6
+ease num 4.5
 back scale post ease
 want add back pilot
 error sub want vel
-gain num 40
+gain num 19.2
 force scale error gain
 push force

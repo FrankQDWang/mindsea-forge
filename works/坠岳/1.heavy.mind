@@ -7,7 +7,7 @@ mindsea/2
 lift num 7
 high scale up lift
 perch add foe high
-two num 2
+two num 0.96
 climb scale perch two
 rise add climb drift
 # 砸：在对手看来是笔直冲过去
@@ -23,7 +23,7 @@ half num 0.2
 rich lt half qi
 top both high_up rich
 ready both top held
-touch num 1.5
+touch num 1.35
 early both alt rich
 now either ready early
 mark len r0
@@ -34,6 +34,6 @@ save0 flag
 aimed select go slam rise
 want select visible aimed pilot
 error sub want vel
-gain num 50
+gain num 65
 force scale error gain
 push force

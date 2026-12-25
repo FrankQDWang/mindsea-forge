@@ -5,7 +5,7 @@ across cross up foe
 dist len foe
 keep num 12
 gap minus dist keep
-slack num 4
+slack num 2.4
 lean ratio gap slack
 radial scale foe lean
 roam add across radial

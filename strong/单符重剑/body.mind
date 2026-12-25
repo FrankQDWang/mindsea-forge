@@ -1,0 +1,17 @@
+mindsea/2
+tangent cross up aim
+lift num 0.537
+rise scale up lift
+glide add tangent rise
+dist len foe
+reach num 9.161
+gap minus dist reach
+gain num 0.16
+bias mul gap gain
+radial scale aim bias
+orbit add radial glide
+guard select visible orbit aim
+flee sub zero offset
+react select incoming flee guard
+control select alt stick react
+push control

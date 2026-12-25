@@ -4,7 +4,7 @@ mindsea/2
 across cross up vein
 circle unit across
 dist len vein
-keep num 2
+keep num 3.12
 gap minus dist keep
 toward unit vein
 pull scale toward gap
@@ -18,7 +18,7 @@ depth dot offset line
 nearest scale line depth
 away sub nearest offset
 dodge unit away
-inside num 3.5
+inside num 8
 nearer lt dist inside
 safe both incoming nearer
 move select safe dodge walk

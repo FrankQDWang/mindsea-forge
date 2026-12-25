@@ -20,11 +20,11 @@ static class Card
     const int Rounds = 20;
 
     const string Example = """
-        平时：按住左键，剑先挡来剑再反击
-        选择：按右键，不等来剑主动刺
-        时机：对手贴到你身边时
+        平时：按住左键，重剑一次次冲过去
+        选择：按右键走开，远了去占灵脉
+        时机：对手的剑很近，人还很远时
         错过：少了打中对手的机会
-        核对：按住左键；相距小于6；按右键；剑离敌变近；少打中
+        核对：按住左键；敌剑离身小于4且相距大于10；按右键；离灵脉变近；少打中
         """;
 
     // Reading ----------------------------------------------------------------------------
@@ -36,7 +36,7 @@ static class Card
 
     static readonly string[] Befores = { "不按", "按住左键", "来剑点左键", "按住右键" };
     static readonly string[] Deeds = { "按左键", "松左键", "按右键", "松右键", "后退", "上前", "去灵脉", "横移" };
-    static readonly string[] Costs = { "多挨打", "少打中", "费灵力", "丢灵脉", "没区别" };
+    static readonly string[] Costs = { "多挨打", "少打中", "费灵力", "丢灵脉", "慢慢吃亏", "没区别" };
 
     static float Away(Arena w, int a, int b) => (w.B[a].P - w.B[b].P).Length();
     static float ToVein(Arena w, int side) => (w.Laws.Vein - w.B[side].P).Length();
@@ -48,6 +48,7 @@ static class Card
     {
         ["剑离身"] = ((w, s, k) => Away(w, k, s), .5f),
         ["剑离敌"] = ((w, s, k) => Away(w, k, 1 - s), .5f),
+        ["敌剑离身"] = ((w, s, k) => Enumerable.Range(1, w.WeaponSlots).Select(i => w.B[2 * i + 1 - s]).Where(b => b != null).Select(b => (b.P - w.B[s].P).Length()).DefaultIfEmpty(99).Min(), .5f),
         ["相距"] = ((w, s, k) => Away(w, 0, 1), .5f),
         ["离灵脉"] = ((w, s, k) => ToVein(w, s), .5f),
         ["身速"] = ((w, s, k) => w.B[s].Velocity.Length(), 1),
@@ -310,7 +311,7 @@ static class Card
     public static void Search(string kit, List<string> foes)
     {
         if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
-        string[] when = { "敌剑出手", "敌剑没出手", "来剑", "我剑出手且敌剑出手", "剑离身大于4且敌剑出手", "剑离身小于3且敌剑没出手", "剑离敌小于4", "剑离敌大于8", "相距小于6", "相距大于12", "灵力小于25", "灵力大于60", "敌灵力小于20", "血比对手多", "血比对手少" };
+        string[] when = { "敌剑出手", "敌剑没出手", "来剑", "我剑出手且敌剑出手", "剑离身大于4且敌剑出手", "剑离身小于3且敌剑没出手", "剑离敌小于4", "剑离敌大于8", "敌剑离身小于6", "相距小于10且敌剑离身小于6", "敌剑离身大于10", "相距小于6", "相距大于12", "灵力小于25", "灵力大于60", "敌灵力小于20", "血比对手多", "血比对手少" };
         // Many habits a few times, then the promising ones again in other fights: the best of many is partly luck.
         var tries = from before in new[] { "按住左键", "来剑点左键", "不按" } from deed in Deeds from w in when
                     where deed != "松右键" && !(deed == "松左键" && before != "按住左键") && !(deed == "按左键" && before == "按住左键")
@@ -369,7 +370,7 @@ static class Card
         if (v.Happens < .5) v.Problems.Add($"“{rule.Do}”以后“{rule.Text}”只在 {v.Happens:P0} 的时候发生{(v.Opposite > v.Happens ? $"，反过来的占 {v.Opposite:P0}" : "")}。改卡，或改功法");
         if (v.PerMinute < 1) v.Problems.Add($"这个时机平均每分钟只有 {v.PerMinute:F1} 次，玩家多半等不到");
         if (v.Lasts < .3) v.Problems.Add($"这个时机一般只有 {v.Lasts:F1} 秒，人看清再按要 0.25 秒以上，多半来不及。换一个更早的信号");
-        bool true_ = rule.Cost switch { "多挨打" => v.Hurt < -.3, "少打中" => v.Hit > .3, "费灵力" => v.Qi > 2, "丢灵脉" => v.Vein > .1, _ => v.Hurt > -.3 && v.Hit < .3 };
+        bool true_ = rule.Cost switch { "多挨打" => v.Hurt < -.3, "少打中" => v.Hit > .3, "费灵力" => v.Qi > 2, "丢灵脉" => v.Vein > .1, "慢慢吃亏" => v.With > v.Without + Math.Max(Matters, v.Doubt), _ => v.Hurt > -.3 && v.Hit < .3 };
         if (!true_) v.Problems.Add($"“错过{rule.Cost}”不对：照做以后 3 秒内，自己掉血 {v.Hurt:+0.0;-0.0;0}，对手掉血 {v.Hit:+0.0;-0.0;0}，灵力 {v.Qi:+0;-0;0} 个百分点，独占灵脉 {v.Vein:+0.0;-0.0;0} 秒");
         if (v.With < v.Without - Math.Max(Matters, v.Doubt)) v.Problems.Add($"照卡上做反而更容易输：{v.With:P0}，不理会 {v.Without:P0}。换一个时机或选择");
     }
@@ -385,10 +386,10 @@ static class Card
     public static string Unmeasured(string file) => Path.GetFileName(file) != FileName ? File.ReadAllText(file) :
         string.Join("\n", File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|印记)[：:]")));
 
-    /// <summary>Changes with the moves and with what the card claims, not with the wording.</summary>
+    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording.</summary>
     static string Seal(string kit, string claim)
     {
-        var all = new StringBuilder(claim);
+        var all = new StringBuilder(Laws.Draft02.Version).Append('\n').Append(claim);
         foreach (string f in Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal))
             all.Append('\n').Append(Path.GetFileName(f)).Append('\n').AppendJoin('\n', File.ReadAllLines(f).Select(l => string.Join(" ", l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries))).Where(l => l != ""));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())))[..12].ToLowerInvariant();
@@ -406,7 +407,7 @@ static class Card
             else if (text.Length > 20) yield return $"{FileName}：“{w}”有 {text.Length} 个字，最好不超过 20 个";
         if (!none && !card.ContainsKey("核对")) { yield return $"{FileName}：缺少“核对：…”这一行，没法知道卡上说的是不是真的"; yield break; }
         if (!card.ContainsKey("实测") || !card.TryGetValue("印记", out string seal) || seal != Seal(kit, card.GetValueOrDefault("核对", "没有")))
-            yield return $"{FileName}：还没核对，或核对后又改过招式。运行 forge card {Kits.Name(kit)}";
+            yield return $"{FileName}：还没核对，或核对后改过招式、换过规则。运行 forge card {Kits.Name(kit)}";
     }
 
     public static bool Show(string kit, List<string> foes, bool write)
@@ -417,6 +418,9 @@ static class Card
         var card = Read(file);
         foreach (string w in Words) if (card.TryGetValue(w, out string text)) Console.WriteLine($"{w}：{text}");
         string line;
+        bool strong = card.TryGetValue("对手", out string rivals);
+        if (strong && rivals != Kits.StrongName) throw new Stop($"{FileName} 的“对手”只能写 {Kits.StrongName}，和平常的陪练打就不写这一行");
+        if (strong && write) foes = Kits.Rivals(rivals).ToList();
         var problems = new List<string>();
         string claim = card.GetValueOrDefault("核对", "没有");
         if (card.GetValueOrDefault("选择", "").StartsWith("没有"))
@@ -444,7 +448,7 @@ static class Card
             Console.WriteLine($"  不动脑的按法里最好的：{v.Way}，胜率 {v.Mindless:P0}");
             if (v.With <= v.Mindless + v.Margin) Console.WriteLine("  所以这个选择不会多赢。可以保留它当特色，也可以用 --find 换一个更有用的");
             else if (v.Slow < v.Mindless + (v.With - v.Mindless) / 3) Console.WriteLine("  反应慢半拍好处就没了。时机最好换成更早看得到的信号");
-            line = Sum(v);
+            line = (strong ? "对强敌" : "") + Sum(v);
         }
         foreach (string p in problems) Console.WriteLine("不符  " + p);
         if (problems.Count > 0) { Console.WriteLine("卡片还不能用，改好后再核对一次"); return false; }

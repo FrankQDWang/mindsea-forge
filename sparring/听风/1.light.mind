@@ -15,17 +15,17 @@ glide scale orbit ring
 hover add glide drift
 # 在圈外、灵力够，就切进去，碰到为止
 far lt ring range
-low num 0.09
+low num 0.45
 rich lt low qi
 ready both far rich
 armed both ready held
-touch num 0.69
+touch num 1.2
 mark len r0
 still lt touch mark
 go either armed still
 flag select go foe zero
 save0 flag
-speed num 25.38
+speed num 20.3
 rush scale toward speed
 cut add rush drift
 fly select go cut hover
@@ -34,6 +34,6 @@ slow scale home ease
 back add slow pilot
 want select held fly back
 error sub want vel
-gain num 18.54
+gain num 14.8
 force scale error gain
 push force

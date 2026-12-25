@@ -12,17 +12,17 @@ moved scale relative age
 seen add offset moved
 threat add home seen
 # 来剑已经贴身就不撞了，免得连自己一起打
-touch num 1.7
+touch num 1.53
 gone len seen
 outer lt touch gone
 fend both incoming outer
-speed num 18
+speed num 9.52
 dash scale threat speed
 meet add dash relative
 block add meet pilot
 toward unit foe
 # 追比挡快得多，这样按左键才值得
-fierce num 24
+fierce num 21.6
 rush scale toward fierce
 cut add rush drift
 # 按着左键时来了剑，才准追。追到碰着对手为止，松手也不停

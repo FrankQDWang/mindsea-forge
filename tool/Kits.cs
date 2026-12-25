@@ -1,3 +1,4 @@
+using Mindsea;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,12 +20,16 @@ static class Kits
         return Directory.GetCurrentDirectory();
     }
 
-    static IEnumerable<string> Shelves => new[] { Path.Combine(Root, "works"), Path.Combine(Root, "sparring"), Path.Combine(Root, "versions"), Game, Path.Combine(Root, "core", "Tests~", "Loadouts") };
+    static IEnumerable<string> Shelves => new[] { Path.Combine(Root, "works"), Path.Combine(Root, "sparring"), Path.Combine(Root, "strong"), Path.Combine(Root, "versions"), Game, Path.Combine(Root, "core", "Tests~", "Loadouts") };
 
     static bool IsKit(string path) => Directory.Exists(path) && Directory.EnumerateFiles(path, "*.mind").Any();
 
     static List<string> On(string shelf) => !Directory.Exists(shelf) ? new() :
         Directory.GetDirectories(shelf).Where(d => !Path.GetFileName(d).StartsWith('.') && IsKit(d)).OrderBy(d => d, StringComparer.Ordinal).ToList();
+
+    /// <summary>Kits a program optimised to win, all of them rushes. Not for people, only to test against.</summary>
+    public const string StrongName = "强敌";
+    public static IEnumerable<string> Rivals(string name) => name == StrongName ? On(Path.Combine(Root, "strong")) : new[] { Find(name) };
 
     public static List<string> Sparring() => On(Path.Combine(Root, "sparring"));
 
@@ -39,9 +44,17 @@ static class Kits
 
     public static void List()
     {
-        foreach (var (label, shelf) in new[] { ("自己的创造", "works"), ("陪练", "sparring") })
+        foreach (var (label, shelf) in new[] { ("自己的创造", "works"), ("陪练", "sparring"), (StrongName, "strong") })
             Console.WriteLine($"{label}：{string.Join(" ", On(Path.Combine(Root, shelf)).Select(Name))}");
         Console.WriteLine($"已放进游戏：{string.Join(" ", On(Game).Select(Name))}");
+        foreach (string kit in On(Game))
+        {
+            // Kits made under older laws, and parts that are only there to be mixed.
+            Loadout loadout;
+            try { loadout = Hands.Load(kit); } catch (Exception e) when (e is Stop or FormatException) { continue; }
+            var problems = loadout.Weapons.Length == 0 ? new List<string>() : loadout.Problems(Laws.Draft02);
+            if (problems.Count > 0) Console.WriteLine($"  {Name(kit)} 在现在的规则（{Laws.Draft02.Version}）下不能上场：{string.Join("；", problems)}");
+        }
     }
 
     // Checking -------------------------------------------------------------------------
@@ -124,6 +137,8 @@ static class Kits
                 if (!code.Contains("held") && !code.Contains("alt") && Has("自动")) continue;       // a weapon that guards by itself, and says so
                 if (!code.Contains("held")) yield return $"{name}：没有用到 held，玩家按不按左键都一样。故意这样的话写一行“# 自动：…”";
                 else foreach (string l in new[] { "左键", "松开" }) if (!Has(l)) yield return $"{name}：缺少一行“# {l}：…”，告诉玩家会发生什么";
+                bool byBody = Scripts(kit).Any(s => !IsWeapon(s) && File.ReadAllLines(s).Any(l => l.Split('#')[0].Split(' ').Contains("alt")));     // the right key may move the person instead
+                if (!code.Contains("alt") && byBody && !Has("右键")) continue;
                 if (!code.Contains("alt")) yield return Has("右键") ? $"{name}：写了右键的说明，但没有用到 alt" : $"{name}：没有右键变招。用 alt 加一个，见手册“右键变招”";
                 else if (!Has("右键")) yield return $"{name}：缺少一行“# 右键：…”，告诉玩家会发生什么";
             }
@@ -195,7 +210,7 @@ static class Kits
     public static void Publish(string kit)
     {
         string name = Name(kit), target = Path.Combine(Game, name);
-        if (Directory.Exists(Path.Combine(Root, "sparring", name))) throw new Stop($"{name} 是陪练或游戏自带的名字，放进去可能顶掉自带的那套，请换个名字");
+        if (new[] { "sparring", "strong" }.Any(s => Directory.Exists(Path.Combine(Root, s, name)))) throw new Stop($"{name} 是陪练或游戏自带的名字，放进去可能顶掉自带的那套，请换个名字");
         if (name.Contains('@')) throw new Stop($"这是旧版，先用 forge back {name.Replace('@', ' ')} 退回，再放进游戏");
         if (!Check(kit)) throw new Stop("还不能上场，没有放进游戏");
         Versions.Keep(kit);

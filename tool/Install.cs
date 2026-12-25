@@ -36,13 +36,15 @@ static class Install
             // The workshop's own files: replaced one by one, so nothing else in these folders is lost.
             foreach (string f in new[] { "AGENTS.md", "CLAUDE.md" }) Put(Path.Combine(from, f), Path.Combine(to, f));
             // A part that a sparring kit no longer has would make it too heavy to fight.
-            foreach (string kit in Directory.GetDirectories(Path.Combine(from, "sparring")).Where(k => Directory.Exists(Path.Combine(to, "sparring", Path.GetFileName(k)))))
-                foreach (string f in Directory.GetFiles(Path.Combine(to, "sparring", Path.GetFileName(kit)), "*.mind"))
-                    if (!File.Exists(Path.Combine(kit, Path.GetFileName(f)))) File.Delete(f);
-            foreach (string folder in new[] { "docs", "sparring" }) PutAll(Path.Combine(from, folder), Path.Combine(to, folder));
+            foreach (string shelf in new[] { "sparring", "strong" })
+                foreach (string kit in Directory.GetDirectories(Path.Combine(from, shelf)).Where(k => Directory.Exists(Path.Combine(to, shelf, Path.GetFileName(k)))))
+                    foreach (string f in Directory.GetFiles(Path.Combine(to, shelf, Path.GetFileName(kit)), "*.mind"))
+                        if (!File.Exists(Path.Combine(kit, Path.GetFileName(f)))) File.Delete(f);
+            foreach (string folder in new[] { "docs", "sparring", "strong" }) PutAll(Path.Combine(from, folder), Path.Combine(to, folder));
             // The player's: only what is missing.
             foreach (string kit in Directory.GetDirectories(Path.Combine(from, "works")))
                 if (!Directory.Exists(Path.Combine(to, "works", Path.GetFileName(kit)))) PutAll(kit, Path.Combine(to, "works", Path.GetFileName(kit)));
+                else if (Versions.Bring(to, kit) is > 0 and int n) Console.WriteLine($"{Path.GetFileName(kit)} 和这一版带来的不同，你的没动，带来的存成了 {Path.GetFileName(kit)}@{n}。想换：forge back {Path.GetFileName(kit)} {n}");
             Put(Environment.ProcessPath, program);
             if (!OperatingSystem.IsWindows())
                 File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |

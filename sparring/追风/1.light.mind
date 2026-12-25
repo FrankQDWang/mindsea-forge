@@ -3,7 +3,7 @@ mindsea/2
 # 左键：按住才来回穿刺，灵力低了先收
 # 松开：慢慢收回头顶
 # 右键：收剑挡在准星方向
-speed num 14.15
+speed num 11.3
 range len foe
 toward unit foe
 rush scale toward speed
@@ -11,9 +11,9 @@ cut add rush drift
 # 刺到以后不回头，顺着原来的方向冲出去，拉开了再折返
 course unit vel
 past scale course speed
-touch num 1.34
+touch num 0.643
 hit lt range touch
-room num 9
+room num 5.4
 inside lt range room
 low num 0.12
 mark len r0
@@ -34,6 +34,6 @@ calm either idle alt
 halt either spent calm
 want select halt rest fly
 error sub want vel
-gain num 19.07
+gain num 14.2
 force scale error gain
 push force

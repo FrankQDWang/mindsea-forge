@@ -1,0 +1,15 @@
+mindsea/3
+g len foe
+dist num 2.67
+near lt g dist
+dir unit foe
+s dot vel dir
+cut num 7.229
+fast lt cut s
+go both near fast
+top num 36.706
+goal scale dir top
+coast add goal drift
+boost sub coast vel
+when go
+push boost

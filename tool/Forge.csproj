@@ -15,5 +15,6 @@
     <EmbeddedResource Include="play.json" LogicalName="play.json" />
     <Compile Include="../core/Runtime/**/*.cs" LinkBase="core" />
     <Compile Include="../core/Tests~/Trials.cs" Link="core/Trials.cs" />
+    <Compile Include="../core/Tests~/Skill.cs" Link="core/Skill.cs" />
   </ItemGroup>
 </Project>

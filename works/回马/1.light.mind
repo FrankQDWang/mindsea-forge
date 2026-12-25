@@ -6,7 +6,7 @@ mindsea/2
 between sub foe home
 line unit between
 tilt add line up
-deep num 4
+deep num 3
 arc scale tilt deep
 perch add foe arc
 pace num 2.5
@@ -25,7 +25,7 @@ set both arrived rich
 ready both set held
 early both alt rich
 now either ready early
-touch num 1.2
+touch num 0.9
 mark len r0
 still lt touch mark
 go either now still
@@ -34,6 +34,6 @@ save0 flag
 fly select go stab rise
 want select visible fly pilot
 error sub want vel
-gain num 12
+gain num 15.6
 force scale error gain
 push force

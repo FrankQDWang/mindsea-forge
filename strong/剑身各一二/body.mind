@@ -1,0 +1,23 @@
+mindsea/2
+mid unit vein
+tangent cross up aim
+oppo sub zero tangent
+side select alt tangent oppo
+dist len foe
+threshold num 13.719
+e minus dist threshold
+gain num 1.55
+f mul e gain
+move scale aim f
+elev add side up
+run add elev move
+maxi num 12.451
+wide len vein
+far lt maxi wide
+center add mid side
+limited select far center run
+escape sub zero offset
+dodge select incoming escape limited
+free select visible dodge mid
+active select held free stick
+push active

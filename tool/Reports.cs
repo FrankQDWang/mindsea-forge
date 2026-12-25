@@ -76,7 +76,7 @@ static class Reports
     }
 
     /// <summary>Tries every combination of the given numbers and ranks them by fights won. Life left only breaks ties: a kit that wins by the vein often ends up behind on life.</summary>
-    public static void Tune(string kit, List<string> knobs, List<string> foes, string hold)
+    public static void Tune(string kit, List<string> knobs, List<string> foes, string hold, bool hands = false)
     {
         if (knobs.Count == 0) throw new Stop("要写试哪些数字，例如 1.light.mind:speed=18,24,30");
         foes = Others(kit, foes);
@@ -98,13 +98,27 @@ static class Reports
         string name = Kits.Name(kit), bench = Directory.CreateTempSubdirectory("forge-").FullName;
         try
         {
-            var ranked = Engine.Map(Enumerable.Range(0, all.Length).ToList(), i =>
+            string Copy(int i)
             {
                 string copy = Directory.CreateDirectory(Path.Combine(bench, i.ToString(), name)).FullName;
                 foreach (string f in Directory.GetFiles(kit, "*.mind")) File.Copy(f, Path.Combine(copy, Path.GetFileName(f)));
                 for (int k = 0; k < plan.Count; k++)
                     foreach (string f in plan[k].Files)
                         File.WriteAllText(Path.Combine(copy, f), plan[k].Line.Replace(File.ReadAllText(Path.Combine(copy, f)), $"{plan[k].Name} num {all[i][k]}"));
+                return copy;
+            }
+            if (hands)
+            {
+                var felt = Enumerable.Range(0, all.Length).Select(i => (Combo: all[i], F: Hands.Felt(Copy(i), foes, 6, 400000))).OrderByDescending(r => r.F.Mean).ToList();
+                Console.WriteLine("前三种按法平均 | 按住左键 | 时按时松 | 来剑才点 | 什么都不按 | 靠灵脉赢 | 灵力见底 | 一局秒数 | 最快那批秒数 | 每分钟打中 | " + string.Join(" | ", knobs.Select(k => k.Split('=')[0])));
+                foreach (var (combo, f) in felt.Take(12))
+                    Console.WriteLine($"{f.Mean:P0} | {f.Held:P0} | {f.Loose:P0} | {f.Timed:P0} | {f.Idle:P0} | {f.Vein:P0} | {f.Dry:P0} | {f.Seconds:F0} | {f.Rushed:F0} | {f.Strikes:F0} | {string.Join(" | ", combo)}");
+                Console.WriteLine($"每格 {foes.Count * 6} 场，相差不到 8 个百分点不算数。没有改动文件，挑一组写回去，再用 trace 确认打法还是原来的想法。");
+                return;
+            }
+            var ranked = Engine.Map(Enumerable.Range(0, all.Length).ToList(), i =>
+            {
+                string copy = Copy(i);
                 var fights = foes.SelectMany(f => Engine.Duel(copy, f, HoldOption(hold))).ToList();
                 var pairs = fights.Select(f => Sides(f, name)).ToList();
                 return (Score: fights.Sum(f => f.Winner == name ? 1 : f.Winner == "" ? .5 : 0), Vein: fights.Count(f => f.Winner == name && f.End == "vein"), Gap: Mean(pairs.Select(p => p.Me.Life - p.Foe.Life)), Won: fights.Count(f => f.Winner == name), Total: fights.Count,

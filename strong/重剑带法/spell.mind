@@ -1,0 +1,10 @@
+mindsea/2
+u unit foe
+cap num 26.991
+lead scale u cap
+target add lead drift
+delta sub target vel
+direction unit delta
+gain num 13.368
+out scale direction gain
+push out

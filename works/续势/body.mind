@@ -3,7 +3,7 @@ mindsea/2
 # 移动：听方向键，松手时绕着对手走
 across cross up foe
 circle unit across
-slight num 0.05
+slight num 0.0872
 pull scale foe slight
 roam add circle pull
 size len stick

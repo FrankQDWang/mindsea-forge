@@ -1,0 +1,35 @@
+mindsea/2
+dir unit foe
+rel sub vel drift
+speed dot rel dir
+axial scale dir speed
+error sub axial rel
+gain num 85.062
+guide scale error gain
+forward dot vel dir
+bias num 22.19
+delta minus bias forward
+k num 7.84
+thrust mul delta k
+drive scale dir thrust
+sum add drive guide
+dist len foe
+bound num 7.969
+far lt bound dist
+need num 0.289
+power lt need qi
+reload both far power
+flag len r0
+min num 0.465
+active lt min flag
+closing lt min speed
+keep both active closing
+launch either reload keep
+lim num 35.83
+reach len home
+danger lt lim reach
+go either launch danger
+state select go up zero
+force select go sum zero
+save0 state
+push force

@@ -80,7 +80,7 @@ static class Touch
         return result;
     }
 
-    static bool Reads(string script, string name) => Regex.IsMatch(Regex.Replace(script, "#.*", ""), $@"\b{name}\b");
+    public static bool Reads(string script, string name) => Regex.IsMatch(Regex.Replace(script, "#.*", ""), $@"\b{name}\b");
 
     static bool Differ(Seen a, Seen b) => a.Path.Zip(b.Path, (p, q) => (p - q).Length()).Any(d => d > Apart);
 

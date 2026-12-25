@@ -6,7 +6,7 @@ depth dot offset line
 nearest scale line depth
 away sub nearest offset
 side unit away
-power num 8
+power num 5.12
 leap scale side power
 when incoming
 push leap

@@ -1,0 +1,17 @@
+mindsea/3
+u unit foe
+r sub vel drift
+ahead dot u r
+gap len foe
+enough num 3.885
+close lt gap enough
+z num 0
+positive lt z ahead
+valid both positive close
+forward scale u ahead
+slip sub forward r
+maximum num 15.268
+speed scale u maximum
+out add speed slip
+when valid
+push out

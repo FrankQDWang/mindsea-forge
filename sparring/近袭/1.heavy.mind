@@ -3,23 +3,23 @@ mindsea/2
 # 左键：按住就追着对手出剑，灵力低了先收
 # 松开：停在头顶等着
 # 右键：收剑挡在准星方向
-speed num 17
+speed num 13.6
 range len foe
 eta ratio range speed
 ahead scale drift eta
 lead add foe ahead
 line unit lead
 strike scale line speed
-above num 1.5
+above num 0.96
 over scale up above
 front scale aim above
 post select alt front over
 spot add home post
-ease num 3
+ease num 1.8
 back scale spot ease
 follow add back pilot
-low num 0.3
-step num 0.35
+low num 0.465
+step num 0.366
 mark len r0
 need plus low mark
 resting lt qi need
@@ -31,6 +31,6 @@ calm either idle alt
 halt either resting calm
 want select halt follow strike
 error sub want vel
-gain num 56
+gain num 35.8
 force scale error gain
 push force

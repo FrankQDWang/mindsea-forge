@@ -6,14 +6,14 @@ mindsea/2
 lift num 6
 high scale up lift
 perch add home high
-ease num 5.32
+ease num 1.43
 climb scale perch ease
 rest add climb pilot
 # 举到位、灵力够，才劈下一剑
 space len perch
-touch num 0.76
+touch num 1.18
 set lt space touch
-low num 0.13
+low num 0.202
 rich lt low qi
 start both set rich
 armed both start held
@@ -33,6 +33,6 @@ aimed unit lead
 rush scale aimed speed
 want select go rush rest
 error sub want vel
-gain num 53.33
+gain num 25.6
 force scale error gain
 push force

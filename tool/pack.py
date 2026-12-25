@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SYSTEMS = {"osx-arm64": "mac-apple", "osx-x64": "mac-intel", "win-x64": "windows", "linux-x64": "linux"}
-SHARED = ["AGENTS.md", "CLAUDE.md", "docs", "sparring", "works"]
+SHARED = ["AGENTS.md", "CLAUDE.md", "docs", "sparring", "strong", "works"]
 
 
 def shared_files():

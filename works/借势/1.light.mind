@@ -5,7 +5,7 @@ mindsea/2
 # 右键：点一下，不等来剑主动刺
 between sub foe home
 line unit between
-touch num 1.7
+touch num 1.25
 spot add home line
 rest add spot pilot
 # 来剑现在在哪：上次感知的位置加上这段时间飞过的路

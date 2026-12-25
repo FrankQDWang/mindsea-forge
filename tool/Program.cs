@@ -20,11 +20,13 @@ static class Program
                                                 和陪练各打 6 场，看每个部件起了什么作用
                                                 --hold 0.6 表示只在六成时间里按住左键，模拟真人；--hold 0 看一直松手会怎样
                                                 --right 只是把左右键对调，用来看变招长什么样；真人的按法用 hands 试
-        forge hands <名字> [--vs 对手…]         像真人那样按键：点一下、先后按、重叠按、来剑才按、换兵器，看哪种按法会吃亏
+        forge hands <名字> [--vs 对手…] [--level 普通]
+                                                像真人那样按键：点一下、先后按、重叠按、来剑才按、换兵器，看哪种按法会吃亏
         forge trace <名字> [--vs 对手] [--start 秒] [--end 秒] [--every 秒] [--hold 0] [--right]
                                                 逐段看一场里每件东西在哪、多快
-        forge tune <名字> 文件:数字名=数,数… [--vs 对手…] [--hold 0.6]
+        forge tune <名字> 文件:数字名=数,数… [--vs 对手…] [--hold 0.6] [--hands]
                                                 把几个数字换着试，排出哪组最好，不改文件
+                                                --hands 按真人的几种按法来排
         forge review [记录名里的几个字] [--start 秒] [--end 秒] [--every 秒]
                                                 看游戏里打过的一场，默认是最近一场
         forge versions <名字>                   列出每一版。试打和放进游戏时会自动存一版，旧版也能用“名字@版本号”试打
@@ -59,8 +61,8 @@ static class Program
         {
             if (!args[i].StartsWith("--")) { words.Add(args[i]); continue; }
             string key = args[i];
-            if (key is "--right" or "--find") { options[key] = null; continue; }
-            if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every" or "--to")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
+            if (key is "--right" or "--find" or "--hands") { options[key] = null; continue; }
+            if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every" or "--to" or "--level")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
             options[key] = new List<string>();
             // --vs takes every following name, the others take one number.
             while (i + 1 < args.Length && !args[i + 1].StartsWith("--") && (key == "--vs" || options[key].Count == 0)) options[key].Add(args[++i]);
@@ -83,11 +85,16 @@ static class Program
         if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
 
         string kit = Kits.Find(words[1]);
-        List<string> foes = options.TryGetValue("--vs", out var named) ? named.Select(Kits.Find).ToList() : Kits.Sparring();
+        List<string> foes = options.TryGetValue("--vs", out var named) ? named.SelectMany(Kits.Rivals).ToList() : Kits.Sparring();
         void Fly(string kit)
         {
             if (verb == "try") Reports.Try(kit, foes, Hold());
             else Reports.Trace(kit, named == null ? Kits.Find("听风") : foes[0], Number("--start", 0), Number("--end", 8), Number("--every", .2), Hold());
+        }
+        if (options.TryGetValue("--level", out var level))
+        {
+            if (verb != "hands" && !options.ContainsKey("--hands")) throw new Stop("--level 只能和 hands、tune --hands 一起用");
+            Hands.Level = Hands.Levels.Contains(level[0]) ? level[0] : throw new Stop($"对手强弱写 {string.Join("、", Hands.Levels)}，不是 {level[0]}");
         }
         bool right = options.ContainsKey("--right");
         if (right && verb is not ("try" or "trace")) throw new Stop("--right 只能和 try、trace 一起用");
@@ -103,7 +110,7 @@ static class Program
             case "card": return Card.Show(kit, foes, named == null) ? 0 : 1;
             case "keys": Kits.PrintKeys(kit); break;
             case "hands": Hands.Try(kit, foes); break;
-            case "tune": Reports.Tune(kit, words.Skip(2).ToList(), foes, Hold()); break;
+            case "tune": Reports.Tune(kit, words.Skip(2).ToList(), foes, Hold(), options.ContainsKey("--hands")); break;
             case "publish": Kits.Publish(kit); break;
             default: if (right) Kits.PressingRight(kit, Fly); else Fly(kit); break;
         }

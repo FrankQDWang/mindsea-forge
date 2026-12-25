@@ -9,14 +9,14 @@ between sub foe home
 left dot foe between
 past lt left nil
 closing dot vel foe
-speed num 24
+speed num 20
 coming lt speed closing
 back both past coming
 # 一旦开始回刺，就追到碰到为止
 some num 0.25
 rich lt some qi
 early both alt rich
-touch num 1.1
+touch num 1.3
 hunt either back early
 mark len r0
 still lt touch mark

@@ -1,0 +1,4 @@
+1 陨星
+2 山碑
+talisman1 火
+talisman2 御

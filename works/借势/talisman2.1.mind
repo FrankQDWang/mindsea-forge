@@ -3,7 +3,7 @@ mindsea/3
 # 自动：来剑近身时猛推飞剑去撞
 seen add home offset
 line unit seen
-power num 12
+power num 23.2
 shove scale line power
 when incoming
 push shove

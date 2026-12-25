@@ -1,0 +1,22 @@
+mindsea/3
+y dot foe up
+vertical scale up y
+h sub foe vertical
+n unit h
+d len foe
+r num 1.55
+near lt d r
+rel sub vel drift
+proj dot rel n
+toward lt d proj
+ready both near toward
+cap num 18.712
+rate len vel
+slow lt rate cap
+fire both ready slow
+speed num 16.296
+total plus speed proj
+burst scale n total
+change sub burst rel
+when fire
+push change

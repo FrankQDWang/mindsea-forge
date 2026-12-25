@@ -1,9 +1,9 @@
 mindsea/2
-# 松手时自己走位：绕着对手游走，保持约 11 米；对手太远就去占灵脉
+# 松手时自己走位：绕着对手游走，保持约 4 米；对手太远就去占灵脉
 # 移动：听方向键，松手时自己走位、躲剑
 across cross up foe
 dist len foe
-keep num 10.89
+keep num 3.92
 gap minus dist keep
 slack num 4
 lean ratio gap slack

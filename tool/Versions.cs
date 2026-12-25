@@ -11,7 +11,8 @@ using System.Text;
 /// </summary>
 static class Versions
 {
-    static readonly string Shelf = Path.Combine(Kits.Root, "versions"), Works = Path.Combine(Kits.Root, "works");
+    static string Shelf = Path.Combine(Kits.Root, "versions");
+    static readonly string Works = Path.Combine(Kits.Root, "works");
 
     static bool IsWork(string kit) => Path.GetDirectoryName(Path.GetFullPath(kit)) == Path.GetFullPath(Works);
 
@@ -53,6 +54,21 @@ static class Versions
         if (Of(name).Count == 0)
             foreach (var (folder, made) in Kits.Published(name)) Add(name, folder, made);       // those the game folder still has
         return Add(name, kit, DateTime.Now);
+    }
+
+    /// <summary>Puts the version a package brings beside the player's own, which stays as it is. Returns its number, or 0 if the moves are the same.</summary>
+    public static int Bring(string to, string brought)
+    {
+        string name = Kits.Name(brought), kept = Shelf, own = Path.Combine(to, "works", name);
+        if (Moves(own) == Moves(brought)) return 0;
+        try
+        {
+            Shelf = Path.Combine(to, "versions");
+            Directory.CreateDirectory(Shelf);
+            Add(name, own, Directory.GetLastWriteTime(own));
+            return Add(name, brought, DateTime.Now);
+        }
+        finally { Shelf = kept; }
     }
 
     public static void List(string kit)

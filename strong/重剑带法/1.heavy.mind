@@ -1,0 +1,35 @@
+mindsea/2
+step num 0.024
+prev scale r1 step
+extrapolate sub r0 prev
+pos select visible foe extrapolate
+u unit pos
+rel sub vel drift
+along dot rel u
+range len pos
+center scale u along
+slip sub rel center
+gain num 2.8
+positive num 0
+toward lt positive along
+ratio1 ratio along range
+g2 num 0.424
+ex mul ratio1 g2
+g3 plus gain ex
+brake scale slip g3
+max num 26.078
+diff minus max along
+advance scale u diff
+move sub advance brake
+dir unit move
+force num 460.128
+attack scale dir force
+cut num 28.938
+near lt range cut
+coast select toward attack zero
+out select near coast attack
+stop sub zero vel
+drive select held out stop
+save0 pos
+save1 rel
+push drive

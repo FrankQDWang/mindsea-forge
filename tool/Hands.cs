@@ -54,7 +54,8 @@ sealed class Hands
             h.next = t + h.random.Next(15, 90);
             if (h.random.NextDouble() < .6) h.keys.TapLeft(t); else h.keys.TapRight(t);
         } },
-        new() { Name = "点左键，来回换兵器", Fits = l => l.Weapons.Count(w => w.Technique != null) > 1, Press = (h, t) =>
+        new() { Name = "点左键，来回换兵器", Fits = l => l.Weapons.Count(w => w.Technique != null && (Touch.Reads(w.Technique, "held") || Touch.Reads(w.Technique, "alt"))) > 1,       // the game does not let others be selected
+            Press = (h, t) =>
         {
             if (t % 90 == 0) h.keys.TapLeft(t);
             if (t % 90 == 30) h.Switch();
@@ -99,7 +100,7 @@ sealed class Hands
         Loadout[] others = foes.Where(f => Kits.Name(f) != Kits.Name(kit)).Select(Load).ToArray();
         if (others.Length == 0) throw new Stop("没有可以打的对手，同名的不算");
         int n = others.Length * rounds;
-        Console.WriteLine($"{Kits.Name(kit)}，每种按法 {n} 场，只选中 1 号兵器，点一下算按住 0.8 秒，看到来剑后 0.25 秒才按");
+        Console.WriteLine($"{Kits.Name(kit)}，每种按法 {n} 场，对手是{Level}，只选中 1 号兵器，点一下算按住 0.8 秒，看到来剑后 0.25 秒才按");
         double usual = 0;
         foreach (Way way in Ways.Where(w => w.Fits(mine)))
         {
@@ -137,7 +138,42 @@ sealed class Hands
         return (rows.First(r => r.w == Ways[1]).Won, rows.First(r => r.w == Ways[0]).Won, best.Won, best.w.Name);
     }
 
-    static (double Won, double Vein, double Dry) Fight(Loadout mine, Loadout foe, int round, Way way, int seed)
+    public readonly record struct Feel(double Held, double Loose, double Timed, double Idle, double Vein, double Dry, double Seconds, double Rushed, double Strikes)
+    {
+        /// <summary>The mean of the ways in which people really press.</summary>
+        public double Mean => (Held + Loose + Timed) / 3;
+    }
+
+    /// <summary>How a loadout does in the hands of a person: held down, on and off, tapped at a coming sword, and not at all.</summary>
+    public static Feel Felt(string kit, List<string> foes, int rounds, int first)
+    {
+        Loadout mine = Load(kit);
+        Loadout[] others = foes.Select(Load).ToArray();
+        int[] all = Enumerable.Range(0, others.Length * rounds).ToArray();
+        (double Won, double Vein, double Dry, double Seconds, int Hits)[] Go(string name) => Engine.Map(all, i => Fight(mine, others[i / rounds], i % rounds, Ways.First(w => w.Name == name), first + i)).ToArray();
+        var held = Go("一直按住左键");
+        double[] seconds = held.Select(f => f.Seconds).OrderBy(s => s).ToArray();
+        return new Feel(held.Average(f => f.Won), Go("左键时按时松").Average(f => f.Won), Go("来剑才点左键").Average(f => f.Won), Go("什么都不按").Average(f => f.Won),
+            held.Average(f => f.Vein), held.Average(f => f.Dry), seconds[seconds.Length / 2], seconds[seconds.Length / 20], held.Sum(f => f.Hits) * 60 / held.Sum(f => f.Seconds));
+    }
+
+    public static readonly string[] Levels = { "入门", "普通", "高手" };
+    /// <summary>How well the opponent plays, as in the game's menu.</summary>
+    public static string Level = "高手";
+
+    // The same numbers as AgentControl in mindsea-arena.
+    static InputFrame Rival(Arena w, int side)
+    {
+        InputFrame f = AgentPilot.Read(w, side);
+        int level = Array.IndexOf(Levels, Level);
+        if (level == 2) return f;
+        float now = w.Tick * Arena.Dt, since = now - (level == 0 ? 4 : 2);
+        f.Held = since >= 0 && since % (level == 0 ? 6 : 3.5f) < (level == 0 ? .7f : 1.4f);
+        f.Cast &= level == 1 && now >= 6;
+        return f;
+    }
+
+    static (double Won, double Vein, double Dry, double Seconds, int Hits) Fight(Loadout mine, Loadout foe, int round, Way way, int seed)
     {
         int seat = round & 1;
         Arena w = seat == 0 ? new Arena(Laws.Draft02, mine, foe) : new Arena(Laws.Draft02, foe, mine);
@@ -152,11 +188,11 @@ sealed class Hands
         int empty = 0;
         while (!w.Finished)
         {
-            InputFrame a = hands.Read(w, seat), b = AgentPilot.Read(w, 1 - seat);
+            InputFrame a = hands.Read(w, seat), b = Rival(w, 1 - seat);
             w.Step(seat == 0 ? a : b, seat == 0 ? b : a);
             if (w.Qi[seat] < Laws.Draft02.Qi * .05f) empty++;
         }
         bool won = w.Winner == seat, vein = won && w.VeinHeld[seat] >= Laws.Draft02.VeinTicks;
-        return (won ? 1 : w.Winner < 0 ? .5 : 0, vein ? 1 : 0, (double)empty / w.Tick);
+        return (won ? 1 : w.Winner < 0 ? .5 : 0, vein ? 1 : 0, (double)empty / w.Tick, w.Tick / 60.0, w.Hits[1 - seat]);
     }
 }
