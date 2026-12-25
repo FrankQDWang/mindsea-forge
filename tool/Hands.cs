@@ -34,12 +34,20 @@ sealed class Hands
         public Func<Loadout, bool> Fits = _ => true;
     }
 
+    const string Saving = "按住左键，灵力快见底就松手";
+
     static readonly Way[] Ways =
     {
         new() { Name = "一直按住左键", Press = (h, t) => h.keys.LeftDown = true },
         new() { Name = "什么都不按", Press = (h, t) => { } },
         new() { Name = "左键时按时松", Press = (h, t) => h.keys.LeftDown = t % 120 < 72 },
         new() { Name = "来剑才点左键", Press = (h, t) => { if (h.Noticed(t)) h.keys.TapLeft(t); } },
+        // Lets go when the bar is nearly empty and waits until a third of it is back.
+        new() { Name = Saving, Press = (h, t) =>
+        {
+            h.saving = h.sawQi < (h.saving ? .35 : .15);
+            h.keys.LeftDown = !h.saving;
+        } },
         new() { Name = "来剑点左键，再点右键", Press = (h, t) =>
         {
             if (h.Noticed(t)) { h.keys.TapLeft(t); h.next = t + 45; }
@@ -66,7 +74,9 @@ sealed class Hands
     readonly Random random;
     readonly Keys keys = new();
     readonly Queue<bool> seen = new();
-    bool coming, noticed;
+    readonly Queue<float> bar = new();
+    double sawQi = 1;
+    bool coming, noticed, saving;
     int next = -1, focus = 1;
 
     Hands(Way way, int seed) { this.way = way; random = new Random(seed); }
@@ -83,6 +93,8 @@ sealed class Hands
         bool now = seen.Count > React && seen.Dequeue();
         noticed = now && !coming;
         coming = now;
+        bar.Enqueue(w.Qi[side] / w.Laws.Qi);
+        if (bar.Count > React) sawQi = bar.Dequeue();
         way.Press(this, w.Tick);
         f.Held = keys.Left(w.Tick);
         f.Alt = keys.Right(w.Tick);
@@ -102,12 +114,15 @@ sealed class Hands
         int n = others.Length * rounds;
         Console.WriteLine($"{Kits.Name(kit)}，每种按法 {n} 场，对手是{Level}，只选中 1 号兵器，点一下算按住 0.8 秒，看到来剑后 0.25 秒才按");
         double usual = 0;
+        var played = Ways.Where(w => w.Fits(mine)).ToDictionary(w => w, w => Engine.Map(Enumerable.Range(0, n).ToArray(), i => Fight(mine, others[i / rounds], i % rounds, w, i)));
+        bool saves = played.First(p => p.Key.Name == Saving).Value.Average(f => f.Won) > Math.Max(played[Ways[0]].Average(f => f.Won), played[Ways[1]].Average(f => f.Won)) + .15;
         foreach (Way way in Ways.Where(w => w.Fits(mine)))
         {
-            var fights = Engine.Map(Enumerable.Range(0, n).ToArray(), i => Fight(mine, others[i / rounds], i % rounds, way, i));
+            var fights = played[way];
             double won = fights.Average(f => f.Won), dry = fights.Average(f => f.Dry);
             if (way == Ways[0]) usual = won;
-            string note = way != Ways[1] && won < usual - .15 ? way.Holds ? "  ← 右键是收招不出手的，这样正常；别的要改" : "  ← 这样按会吃大亏" : way == Ways[1] && won > usual - .05 ? "  ← 不按也一样，左键没起作用" : "";
+            if (way.Name == Saving && saves) { Console.WriteLine($"  {way.Name}：胜率 {won:P0}，靠灵脉赢 {fights.Average(f => f.Vein):P0}，灵力见底 {dry:P0}  ← 这套要看着灵力条打"); continue; }
+            string note = way != Ways[1] && won < usual - .15 ? way.Holds ? "  ← 右键是收招不出手的，这样正常；别的要改" : "  ← 这样按会吃大亏" : way == Ways[1] && won > usual - .05 && !saves ? "  ← 不按也一样，左键没起作用" : "";
             Console.WriteLine($"  {way.Name}：胜率 {won:P0}，靠灵脉赢 {fights.Average(f => f.Vein):P0}，灵力见底 {dry:P0}{note}");
         }
     }

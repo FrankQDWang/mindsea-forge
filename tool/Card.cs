@@ -184,7 +184,7 @@ static class Card
 
     public sealed class Verdict
     {
-        public double PerMinute, Lasts, Happens, Opposite, Hurt, Hit, Qi, Vein, With, Without, Doubt, Slow, Mindless, Margin, Always, Shifted, ShiftDoubt, AlwaysDoubt, NewWith, NewMindless, NewMargin;
+        public double PerMinute, Lasts, Happens, Opposite, Hurt, Hit, Qi, Vein, With, Without, Doubt, Slow, Mindless, Margin, Always, Shifted, ShiftDoubt, AlwaysDoubt, NewWith, NewMindless, NewMargin, MeanWith, MeanWithout;
         public string Way;
         public int Moments, Fights;
         public List<string> Problems = new();
@@ -236,9 +236,10 @@ static class Card
         public double[] Heeding(Rule rule, int react) => Heeded(rule, react).Select(h => h.Won).ToArray();
 
         /// <summary>The same, with a note of when the person was doing it.</summary>
-        public (double Won, bool[] Did)[] Heeded(Rule rule, int react) => Engine.Map(All, i =>
+        public (double Won, bool[] Did, double Mean)[] Heeded(Rule rule, int react) => Engine.Map(All, i =>
         {
             var did = new List<bool>();
+            double sum = 0;
             Bout b = New(i, rule);
             var seen = new Queue<bool>();
             bool on = false;
@@ -252,8 +253,9 @@ static class Card
                 on = now;
                 b.Step(t < until);
                 did.Add(t < until);
+                sum += rule.Gauge(b.W, b.Side, b.Blade);
             }
-            return (b.Won, did.ToArray());
+            return (b.Won, did.ToArray(), sum / did.Count);
         }).ToArray();
 
         /// <summary>Doing it all the time, which needs no judgement.</summary>
@@ -323,9 +325,14 @@ static class Card
 
         double minutes = usual.Sum(u => u.Ticks) / 3600.0;
         var durations = usual.SelectMany(u => u.Moments).Select(m => m.Lasts / 60.0).OrderBy(x => x).ToArray();
-        var v = new Verdict { Fights = hall.All.Length, Doubt = Doubt(heeded, usual.Select(u => u.Won).ToArray()), Moments = effects.Length, PerMinute = durations.Length / minutes, Lasts = durations.Length == 0 ? 0 : durations[durations.Length / 2], With = heeded.Average(), Without = usual.Average(u => u.Won) };
+        var v = new Verdict { Fights = hall.All.Length, Doubt = Doubt(heeded, usual.Select(u => u.Won).ToArray()), Moments = effects.Length,
+            // Once ignored, a moment such as an empty bar of qi may never end. Whoever heeds it meets it again and again.
+            PerMinute = Math.Max(durations.Length / minutes, played.Sum(h => h.Did.Where((d, t) => d && (t == 0 || !h.Did[t - 1])).Count()) * 3600.0 / played.Sum(h => h.Did.Length)), Lasts = durations.Length == 0 ? 0 : durations[durations.Length / 2], With = heeded.Average(), Without = usual.Average(u => u.Won) };
         if (closely || controls)
         {
+            // Never seeing the moment: the usual keys all the way.
+            v.MeanWith = played.Average(h => h.Mean);
+            v.MeanWithout = hall.Heeded(rule with { Holds = _ => false }, React).Average(h => h.Mean);
             double[] always = hall.Always(rule), shifted = hall.Shifted(rule, played.Select(h => h.Did).ToArray());
             (v.Always, v.Shifted) = (always.Average(), shifted.Average());
             (v.AlwaysDoubt, v.ShiftDoubt) = (Math.Max(Matters, Doubt(heeded, always)), Math.Max(Matters, Doubt(heeded, shifted)));
@@ -409,7 +416,9 @@ static class Card
     static void Weigh(Verdict v, Rule rule, bool loosely)
     {
         if (v.Moments < 10) { v.Problems.Add($"卡上说的时机几乎遇不到，{v.Fights} 场里只有 {v.Moments} 次。放宽“什么时候”"); return; }
-        if (v.Happens < .5) v.Problems.Add($"“{rule.Do}”以后“{rule.Text}”只在 {v.Happens:P0} 的时候发生{(v.Opposite > v.Happens ? $"，反过来的占 {v.Opposite:P0}" : "")}。改卡，或改功法");
+        // Letting go of a key to save qi changes nothing within a second, but it does change the fight.
+        bool slowly = (v.MeanWith - v.MeanWithout) * rule.Sign > rule.Least;
+        if (v.Happens < .5 && !slowly) v.Problems.Add($"“{rule.Do}”以后“{rule.Text}”只在 {v.Happens:P0} 的时候发生{(v.Opposite > v.Happens ? $"，反过来的占 {v.Opposite:P0}" : "")}。改卡，或改功法");
         if (v.PerMinute < 1) v.Problems.Add($"这个时机平均每分钟只有 {v.PerMinute:F1} 次，玩家多半等不到");
         if (v.Lasts < .3 && !loosely) v.Problems.Add($"这个时机一般只有 {v.Lasts:F1} 秒，人看清再按要 0.25 秒以上，多半来不及。换一个更早的信号");
         bool true_ = rule.Cost switch { "多挨打" => v.Hurt < -.3, "少打中" => v.Hit > .3, "费灵力" => v.Qi > 2, "丢灵脉" => v.Vein > .1, "慢慢吃亏" => v.With > v.Without + Math.Max(Matters, v.Doubt), _ => v.Hurt > -.3 && v.Hit < .3 };
@@ -510,7 +519,7 @@ static class Card
             problems = v.Problems;
             Console.WriteLine($"\n核对：{claim}");
             Console.WriteLine($"  时机：每分钟约 {v.PerMinute:F0} 次，一般持续 {v.Lasts:F1} 秒");
-            Console.WriteLine($"  动作：从同一局面按与不按各走一遍，共 {v.Moments} 次，“{rule.Text}”发生了 {v.Happens:P0}");
+            Console.WriteLine($"  动作：从同一局面按与不按各走一遍，共 {v.Moments} 次，“{rule.Text}”发生了 {v.Happens:P0}；整场平均从 {v.MeanWithout:F1} 到 {v.MeanWith:F1}");
             Console.WriteLine($"  后果：照做以后 3 秒内，自己掉血 {v.Hurt:+0.0;-0.0;0}，对手掉血 {v.Hit:+0.0;-0.0;0}，灵力 {v.Qi:+0;-0;0} 个百分点，独占灵脉 {v.Vein:+0.0;-0.0;0} 秒");
             Console.WriteLine($"  强不强：{v.Fights} 场，平时那样按、从不临场判断，胜率 {v.Without:P0}");
             Console.WriteLine($"  判断有没有用：每次看到就做，胜率 {v.With:P0}，差 {(v.With - v.Without) * 100:+0;-0;0} 个百分点，误差约 {v.Doubt * 100:F0}；反应慢到 0.5 秒时 {v.Slow:P0}");
