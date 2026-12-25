@@ -49,11 +49,14 @@ static class Kits
     public static bool Check(string kit)
     {
         int code = Trials.Run(new[] { "check", kit });
+        Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
         foreach (string h in Habits(kit).Concat(Looks(kit))) Console.WriteLine("建议  " + h);
         return code == 0;
     }
 
     static string[] Scripts(string kit) => Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+
+    static int Steps(string file) => File.ReadAllLines(file).Select(l => l.Split('#')[0].Trim()).Count(l => l != "" && !Regex.IsMatch(l, "^(mindsea/|push |when |save[01] )"));
 
     static bool IsWeapon(string file) => char.IsDigit(Path.GetFileName(file)[0]);
 

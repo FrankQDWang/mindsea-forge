@@ -162,12 +162,12 @@ static class Reports
         while (wounds.Count > 0) Console.WriteLine(wounds.Dequeue().Text);
     }
 
-    public static void Trace(string kit, string foe, double start, double end, double every)
+    public static void Trace(string kit, string foe, double start, double end, double every, string hold)
     {
         string table = Path.GetTempFileName();
         try
         {
-            Fight fight = Engine.Duel(kit, foe, "--trace", table)[0];
+            Fight fight = Engine.Duel(kit, foe, HoldOption(hold).Concat(new[] { "--trace", table }).ToArray())[0];
             Console.WriteLine($"{Kits.Name(kit)} 对 {Kits.Name(foe)}，相距 8 m 开打");
             Timeline(Table(table), fight, start, end, every, "己", "敌");
         }

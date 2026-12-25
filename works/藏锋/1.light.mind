@@ -1,0 +1,42 @@
+mindsea/2
+# 斜藏在肩后，对手一近身就窜出突刺
+# 左键：不等对手靠近，主动出剑
+# 松开：藏剑在背后，敌人靠近就刺
+# 右键：收回背后，按住不出剑
+# 斜后方留出从肩侧出剑的空隙
+side cross aim up
+rear sub side aim
+pace num 1.7
+post scale rear pace
+perch add home post
+back scale perch pace
+rest add back pilot
+# 回到背后、灵力够，才起下一剑
+touch num 1.5
+away len perch
+set lt away touch
+reserve num 0.32
+rich lt reserve qi
+ready both set rich
+between sub foe home
+gap len between
+reach num 6
+close lt gap reach
+urge either held close
+start both ready urge
+# 只在出剑时记住目标。按右键或丢失目标时清空，不留到下次
+mark len r0
+still lt touch mark
+go either start still
+target select alt zero foe
+flag select go target zero
+save0 flag
+toward unit target
+speed num 20
+rush scale toward speed
+stab add rush drift
+fly select still stab rest
+want select alt rest fly
+error sub want vel
+force scale error speed
+push force

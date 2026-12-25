@@ -16,9 +16,9 @@ static class Program
         forge keys <名字>                       玩家按每个键会发生什么
         forge try <名字> [--vs 对手…] [--hold 0.6] [--right]
                                                 和陪练各打 6 场，看每个部件起了什么作用
-                                                --hold 0.6 表示只在六成时间里按住左键，模拟真人
+                                                --hold 0.6 表示只在六成时间里按住左键，模拟真人；--hold 0 看一直松手会怎样
                                                 --right 表示不按左键，改按右键，用来看变招
-        forge trace <名字> [--vs 对手] [--start 秒] [--end 秒] [--every 秒] [--right]
+        forge trace <名字> [--vs 对手] [--start 秒] [--end 秒] [--every 秒] [--hold 0] [--right]
                                                 逐段看一场里每件东西在哪、多快
         forge tune <名字> 文件:数字名=数,数… [--vs 对手…] [--hold 0.6]
                                                 把几个数字换着试，排出哪组最好，不改文件
@@ -76,7 +76,7 @@ static class Program
         void Fly(string kit)
         {
             if (verb == "try") Reports.Try(kit, foes, Hold());
-            else Reports.Trace(kit, named == null ? Kits.Find("听风") : foes[0], Number("--start", 0), Number("--end", 8), Number("--every", .2));
+            else Reports.Trace(kit, named == null ? Kits.Find("听风") : foes[0], Number("--start", 0), Number("--end", 8), Number("--every", .2), Hold());
         }
         bool right = options.ContainsKey("--right");
         if (right && verb is not ("try" or "trace")) throw new Stop("--right 只能和 try、trace 一起用");
