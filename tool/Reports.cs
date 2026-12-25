@@ -188,6 +188,7 @@ static class Reports
         if (fight.LawOverrides.ValueKind == JsonValueKind.Array && fight.LawOverrides.GetArrayLength() > 0)
             Console.WriteLine("这场改过规则：" + string.Join("，", fight.LawOverrides.EnumerateArray()));
         List<Deed> deeds = Deeds(Path.Combine(folder, "events.csv"));
+        var people = deeds.Where(d => d.Event == "press").Select(d => d.Side).ToHashSet();
         for (int i = 0; i < 2; i++)
         {
             Side s = fight.Sides[i];
@@ -206,7 +207,7 @@ static class Reports
             Console.WriteLine("  当时用的原文在 " + Path.Combine(folder, i == 0 ? "a" : "b"));
         }
         Timeline(Table(Path.Combine(folder, "trace.csv")), fight, start, end, every, "甲", "乙",
-            deeds.Select(d => (d.At, Text: Say(d))).Where(d => d.Text != null).Select(d => (d.At, d.Text)));
+            deeds.Where(d => d.Event != "steer" || people.Contains(d.Side)).Select(d => (d.At, Text: Say(d))).Where(d => d.Text != null).Select(d => (d.At, d.Text)));
         if (deeds.Any(d => d.Event == "physics")) Console.WriteLine($"有 {deeds.Count(d => d.Event == "physics")} 步的碰撞太密，物理没有算完，那几处的伤害要小心看");
     }
 
@@ -253,7 +254,7 @@ static class Reports
         }
         int Times(string key) => deeds.Count(d => d.Event == "press" && d.What == key);
         yield return $"按键：左键 {Times("left")} 次、生效占 {Share("on", "held", "off"):P0}，右键 {Times("right")} 次、生效占 {Share("on", "alt", "off"):P0}，施法 {Times("cast")} 次，换兵器 {deeds.Count(d => d.Event == "focus" && d.At > 0)} 次";
-        var refused = deeds.Where(d => d.Event == "refused").GroupBy(d => d.What).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()} 次").ToList();
+        var refused = deeds.Where(d => d.Event == "refused").GroupBy(d => Regex.Replace(d.What, "\\d+", "几")).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()} 次").ToList();
         if (refused.Count > 0) yield return "法术没放出：" + string.Join("；", refused);
         yield return $"走位：自己走 {Share("steer", "own"):P0}，功法带着走 {Share("steer", "auto"):P0}，功法在避让 {Share("steer", "dodge"):P0}（由指令推算）";
     }
