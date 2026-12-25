@@ -521,6 +521,16 @@ static class Card
                 Console.WriteLine($"  换一批没拿来找时机的对手：照做赢 {v.NewWith:P0}，不动脑赢 {v.NewMindless:P0}，误差约 {v.NewMargin * 100:F0}");
                 if (v.NewWith < v.NewMindless - v.NewMargin) problems.Add("换了对手，照卡上做反而更容易输。这个时机只是碰巧适合那批陪练，换一个");
             }
+            // Ordinary kits let a careless press pass, kits that punish it may not.
+            bool strict = false;
+            if (write && !strong && v.Worth is (Worth.Often or Worth.Always))
+            {
+                var hard = new Hall(kit, Enumerable.Repeat(Kits.Rivals(Kits.StrongName), 4).SelectMany(f => f).ToList(), Rounds, 0);
+                var now = hard.Heeded(rule, React);
+                double[] with = now.Select(h => h.Won).ToArray(), off = hard.Shifted(rule, now.Select(h => h.Did).ToArray());
+                strict = with.Average() > off.Average() + Math.Max(Matters, Doubt(with, off));
+                Console.WriteLine($"  打强敌：照做赢 {with.Average():P0}，错开时机赢 {off.Average():P0}，不动脑赢 {hard.Mindless().Won.Average():P0}{(strict ? "。这时要看准" : "")}");
+            }
             Console.WriteLine("  " + v.Worth switch
             {
                 Worth.Nothing => "所以这个选择不会多赢。用 --find 换一个，或直说“没有”",
@@ -528,10 +538,11 @@ static class Card
                 Worth.Often => "错开时机也差不多，所以赢在时不时做一下，不在时机准",
                 _ => "比一直做和错开时机都好，时机真的有用",
             });
-            if (v.Worth == Worth.Always && !loosely) problems.Add($"不用等时机。写进“平时”，“选择”写“没有…”，“核对”写成“{rule.Before}；一直；{rule.Do}；{rule.Text}；{rule.Cost}”；想让玩家省事，也可以把“时机”写成“隔几秒一次，不用等信号”，或让招式自己做");
-            if (v.Worth == Worth.Often && !loosely) problems.Add("时机不用准。“时机”写成“隔几秒一次，不用等信号”之类，别让玩家白白盯着");
+            if (strict && loosely) problems.Add("打强敌时，乱按会吃亏，“时机”要写清看到什么，不能写成随时都行");
+            if (v.Worth == Worth.Always && !loosely && !strict) problems.Add($"不用等时机。写进“平时”，“选择”写“没有…”，“核对”写成“{rule.Before}；一直；{rule.Do}；{rule.Text}；{rule.Cost}”；想让玩家省事，也可以把“时机”写成“隔几秒一次，不用等信号”，或让招式自己做");
+            if (v.Worth == Worth.Often && !loosely && !strict) problems.Add("时机不用准。“时机”写成“隔几秒一次，不用等信号”之类，别让玩家白白盯着");
             if (v.Worth > Worth.Always && v.Slow < v.Mindless + (v.With - v.Mindless) / 3) Console.WriteLine("  反应慢半拍好处就没了。时机最好换成更早看得到的信号");
-            line = v.Worth switch { Worth.Nothing => "看准了做也不会多赢，图个变化", Worth.Often or Worth.Always => "做了更容易赢，早晚都行", _ => "看准时机做，明显更容易赢" };
+            line = v.Worth switch { Worth.Nothing => "看准了做也不会多赢，图个变化", Worth.Often or Worth.Always => strict ? "做了更容易赢，打强敌要看准" : "做了更容易赢，早晚都行", _ => "看准时机做，明显更容易赢" };
             detail = $"{against} {v.Fights} 场：{Sum(v)}，错开时机赢 {v.Shifted * 100:F0}%";
         }
         foreach (string p in problems) Console.WriteLine("不符  " + p);
