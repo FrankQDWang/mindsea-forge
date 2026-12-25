@@ -1,0 +1,37 @@
+mindsea/2
+# 退到身后远处蓄势，再全速一击
+# 左键：蓄好了就出剑
+# 松开：停在身后等着
+between sub foe home
+line unit between
+draw num -3.71
+rear scale line draw
+perch add home rear
+ease num 4.31
+climb scale perch ease
+rest add climb pilot
+# 到位、灵力够，才出下一剑
+space len perch
+touch num 0.65
+set lt space touch
+low num 0.23
+rich lt low qi
+start both set rich
+armed both start held
+mark len r0
+still lt touch mark
+go either armed still
+flag select go foe zero
+save0 flag
+speed num 28
+range len foe
+eta ratio range speed
+ahead scale drift eta
+lead add foe ahead
+aimed unit lead
+rush scale aimed speed
+want select go rush rest
+error sub want vel
+gain num 8.75
+force scale error gain
+push force

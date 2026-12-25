@@ -1,32 +1,35 @@
 mindsea/2
-# 重剑：按住主键时预判重击，灵力不足就收剑
-speed num 17
+# 举剑过顶，蓄满再劈
+# 左键：举到位就劈向对手的去路
+# 松开：举在头顶等着
+lift num 6
+high scale up lift
+perch add home high
+ease num 5.32
+climb scale perch ease
+rest add climb pilot
+# 举到位、灵力够，才劈下一剑
+space len perch
+touch num 0.76
+set lt space touch
+low num 0.13
+rich lt low qi
+start both set rich
+armed both start held
+mark len r0
+still lt touch mark
+go either armed still
+flag select go foe zero
+save0 flag
+speed num 14.56
 range len foe
 eta ratio range speed
 ahead scale drift eta
 lead add foe ahead
-line unit lead
-strike scale line speed
-above num 1.5
-over scale up above
-spot add home over
-ease num 3
-back scale spot ease
-follow add back pilot
-low num 0.3
-spent lt qi low
-mark len r0
-was lt low mark
-high num 0.65
-filling lt qi high
-still both was filling
-resting either spent still
-flag select resting up zero
-save0 flag
-idle not held
-halt either resting idle
-want select halt follow strike
+aimed unit lead
+rush scale aimed speed
+want select go rush rest
 error sub want vel
-gain num 56
+gain num 53.33
 force scale error gain
 push force

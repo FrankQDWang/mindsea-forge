@@ -1,0 +1,39 @@
+mindsea/2
+# 不回身边，就在对手面前一锤接一锤
+# 左键：连续重锤，灵力低了先收
+# 松开：停在头顶等着
+# 右键：收剑挡在准星方向
+speed num 16.38
+range len foe
+toward unit foe
+rush scale toward speed
+cut add rush drift
+# 砸到以后只退开几米，马上再砸
+kick num -1.66
+recoil scale toward kick
+pull add recoil drift
+touch num 0.8
+hit lt range touch
+room num 4.5
+inside lt range room
+low num 0.12
+mark len r0
+was lt low mark
+still both inside was
+backing either hit still
+flag select backing up zero
+save0 flag
+fly select backing pull cut
+post select alt aim up
+spot add home post
+ease num 2.17
+back scale spot ease
+rest add back pilot
+spent lt qi low
+idle not held
+calm either idle alt
+halt either spent calm
+want select halt rest fly
+error sub want vel
+force scale error speed
+push force

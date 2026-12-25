@@ -1,31 +1,35 @@
 mindsea/2
-# 追击时预判对手的去向；灵力低于三成就收剑，回到六成五再出手
-speed num 26
-range len foe
-eta ratio range speed
-ahead scale drift eta
-lead add foe ahead
-line unit lead
-strike scale line speed
-above num 1.5
-over scale up above
-spot add home over
-ease num 3
+# 重剑挡住来剑时，轻剑从旁反刺
+# 左键：来剑近身或对手走近才出剑
+# 松开：停在身侧等着
+# 右键：不等机会，主动出剑
+side cross up foe
+slot unit side
+spot add home slot
+ease num 0.2
 back scale spot ease
-follow add back pilot
-low num 0.3
-spent lt qi low
-half num 0.5
+rest add back pilot
+range len foe
+reach num 6
+close lt range reach
+cue either incoming close
+low num 0.49
+rich lt low qi
+ready both cue rich
+armed both ready held
+start either armed alt
+touch num 0.78
 mark len r0
-was lt half mark
-high num 0.65
-filling lt qi high
-still both was filling
-resting either spent still
-flag select resting up zero
+still lt touch mark
+go either start still
+flag select go foe zero
 save0 flag
-want select resting follow strike
+toward unit foe
+speed num 21.04
+rush scale toward speed
+cut add rush drift
+want select go cut rest
 error sub want vel
-gain num 14
+gain num 13.27
 force scale error gain
 push force

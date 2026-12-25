@@ -1,19 +1,21 @@
 mindsea/2
-# 绕着对手游走，保持约 9 米
+# 绕着对手游走，保持约 9 米，同时把战场往灵脉带；对手离得太远就先去占灵脉；有东西飞来就横向避开
 across cross up foe
-circle unit across
 dist len foe
 keep num 9
 gap minus dist keep
-pull num 0.3
-lean mul gap pull
-toward unit foe
-radial scale toward lean
-roam add circle radial
+slack num 4
+lean ratio gap slack
+radial scale foe lean
+roam add across radial
+tide scale vein slack
+sway add roam tide
+far lt slack gap
+turn select far vein sway
 line unit relative
 depth dot offset line
 nearest scale line depth
 away sub nearest offset
 dodge unit away
-move select incoming dodge roam
+move select incoming dodge turn
 push move

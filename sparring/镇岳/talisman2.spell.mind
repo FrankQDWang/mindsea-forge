@@ -1,5 +1,6 @@
 mindsea/3
 # 对手走近五米以内，护身的灵团自动撞过去
+# 自动：对手靠近五米就撞过去
 range len foe
 near num 5
 close lt range near

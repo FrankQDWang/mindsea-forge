@@ -1,5 +1,6 @@
 mindsea/2
 # 预判对手的去向，追着炸
+# 施法：灵团预判去向，追着对手炸
 speed num 20
 range len foe
 eta ratio range speed

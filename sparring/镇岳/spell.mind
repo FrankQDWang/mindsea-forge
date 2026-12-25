@@ -1,5 +1,6 @@
 mindsea/2
 # 守在身前三米半，替自己挡剑，炸开不伤自己
+# 施法：灵团守在身前，替你挡剑
 between sub foe home
 toward unit between
 reach num 3.6

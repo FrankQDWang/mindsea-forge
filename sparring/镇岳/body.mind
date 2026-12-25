@@ -1,19 +1,22 @@
 mindsea/2
-# 绕对手游走，保持约七米，来剑时侧闪
+# 自动走位，不听方向键：绕着对手游走，保持约 5 米，往灵脉靠；对手太远就去占灵脉
+# 移动：自动走位，不听方向键
 across cross up foe
-circle unit across
 dist len foe
-keep num 7
+keep num 5.45
 gap minus dist keep
-pull num 0.3
-lean mul gap pull
-toward unit foe
-radial scale toward lean
-roam add circle radial
+slack num 4
+lean ratio gap slack
+radial scale foe lean
+roam add across radial
+tide scale vein slack
+sway add roam tide
+far lt slack gap
+turn select far vein sway
 line unit relative
 depth dot offset line
 nearest scale line depth
 away sub nearest offset
 dodge unit away
-move select incoming dodge roam
+move select incoming dodge turn
 push move

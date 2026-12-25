@@ -1,0 +1,13 @@
+mindsea/3
+# 飞剑擦过对手四米以内又飞远时，立刻掉头
+range len foe
+near num 4
+close lt range near
+along dot vel foe
+nil num 0
+past lt along nil
+turn both close past
+want scale foe near
+back sub want vel
+when turn
+push back
