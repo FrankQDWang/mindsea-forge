@@ -1,6 +1,6 @@
 mindsea/2
 # 你来决定什么时候退：剑飞到身边、人还在远处时，点一下右键
-# 移动：听方向键；松手时站定，只躲贴身的来剑
+# 移动：听方向键；来剑贴身时顺势让开
 # 右键：剑到身边、人还远时点一下，走开
 away sub zero aim
 side cross away up
@@ -11,10 +11,7 @@ vein_dir unit vein
 round add side vein_dir
 run select close away round
 retreat select visible run vein_dir
-dodge sub zero offset
-self select alt retreat dodge
-size len stick
-some num 0.1
-idle lt size some
-walk select idle self stick
-push walk
+# 走着的时候也会顺势让开来剑；右键走着也能用
+walk sub stick offset
+motion select alt retreat walk
+push motion
