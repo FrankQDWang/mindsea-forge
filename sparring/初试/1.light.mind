@@ -1,21 +1,37 @@
 mindsea/2
-# 轻剑：按住主键沿准星疾飞，松开收回右肩旁
+# 轻剑：指哪打哪的快剑
+# 左键：按住沿准星疾飞，灵力低了先收
+# 松开：飞回右肩旁
+# 右键：慢一些，不用瞄准，自己追人
 reach dot home aim
 along scale aim reach
 off sub home along
-tight num 6
-steer scale off tight
+ease num 5
+steer scale off ease
 speed num 24
 rush scale aim speed
 strike add rush steer
+line unit foe
+slow num 18
+chase scale line slow
+blow select alt chase strike
 right cross up aim
 arm num 0.9
 shoulder scale right arm
 spot add home shoulder
-ease num 3
 back scale spot ease
 follow add back pilot
-want select held strike follow
+low num 0.22
+mark len r0
+need plus low mark
+resting lt qi need
+lift scale up low
+flag select resting lift zero
+save0 flag
+go either held alt
+idle not go
+halt either resting idle
+want select halt follow blow
 error sub want vel
 gain num 12
 force scale error gain

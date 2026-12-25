@@ -1,5 +1,6 @@
 mindsea/2
 # 贴身炸开：跟着对手，越近越快
+# 施法：灵团贴着对手追，越近越快
 speed num 24
 line unit foe
 strike scale line speed

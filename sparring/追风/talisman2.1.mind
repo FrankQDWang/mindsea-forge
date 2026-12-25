@@ -1,5 +1,6 @@
 mindsea/3
 # 飞剑擦过对手四米以内又飞远时，立刻掉头
+# 自动：飞剑擦过对手后立刻掉头
 range len foe
 near num 4
 close lt range near

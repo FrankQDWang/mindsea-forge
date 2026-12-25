@@ -1,15 +1,22 @@
 mindsea/2
-# 轻剑：按住主键时直刺对手，剑速慢，打得轻
+# 轻剑：剑速慢，打得轻，适合练手
+# 左键：按住直刺对手
+# 松开：停在头顶等着
+# 右键：收剑挡在准星方向
 line unit foe
 speed num 14
 strike scale line speed
 above num 1.5
 over scale up above
-spot add home over
+front scale aim above
+post select alt front over
+spot add home post
 ease num 3
 back scale spot ease
 follow add back pilot
-want select held strike follow
+idle not held
+halt either idle alt
+want select halt follow strike
 error sub want vel
 gain num 8
 force scale error gain

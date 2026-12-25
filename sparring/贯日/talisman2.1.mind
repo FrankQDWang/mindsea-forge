@@ -1,5 +1,6 @@
 mindsea/3
 # 飞剑离对手三米以内且正在逼近时，朝对手猛推
+# 自动：快刺中时再推飞剑一把
 range len foe
 near num 3
 close lt range near

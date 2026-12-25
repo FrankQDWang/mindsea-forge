@@ -1,5 +1,6 @@
 mindsea/3
 # 来剑近身，自动向侧面闪开
+# 自动：来剑近身时向侧面闪开
 line unit relative
 depth dot offset line
 nearest scale line depth

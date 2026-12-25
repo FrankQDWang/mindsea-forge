@@ -2,6 +2,7 @@ mindsea/2
 # 举剑过顶，蓄满再劈
 # 左键：举到位就劈向对手的去路
 # 松开：举在头顶等着
+# 右键：不等举满，边走边劈
 lift num 6
 high scale up lift
 perch add home high
@@ -18,7 +19,9 @@ start both set rich
 armed both start held
 mark len r0
 still lt touch mark
-go either armed still
+eager both alt rich
+begin either armed eager
+go either begin still
 flag select go foe zero
 save0 flag
 speed num 14.56

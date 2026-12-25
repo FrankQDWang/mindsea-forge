@@ -1,5 +1,6 @@
 mindsea/2
 # 沿准星飞出，飞行中跟着准星转向
+# 施法：灵团沿准星飞出，跟着准星拐弯
 speed num 18
 line scale aim speed
 error sub line vel

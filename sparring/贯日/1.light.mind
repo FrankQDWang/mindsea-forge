@@ -2,6 +2,7 @@ mindsea/2
 # 退到身后远处蓄势，再全速一击
 # 左键：蓄好了就出剑
 # 松开：停在身后等着
+# 右键：不等蓄势，就近快刺
 between sub foe home
 line unit between
 draw num -3.71
@@ -20,7 +21,9 @@ start both set rich
 armed both start held
 mark len r0
 still lt touch mark
-go either armed still
+eager both alt rich
+begin either armed eager
+go either begin still
 flag select go foe zero
 save0 flag
 speed num 28

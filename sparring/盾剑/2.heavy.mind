@@ -1,5 +1,6 @@
 mindsea/2
 # 重剑当盾：挡在自己和来剑之间，没有来剑时挡在对手方向
+# 自动：哪边来剑就挡哪边
 threat select incoming offset foe
 line unit threat
 reach num 1.2

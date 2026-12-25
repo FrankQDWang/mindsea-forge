@@ -1,5 +1,6 @@
 mindsea/2
-# 慢慢绕着对手走，保持约十二米，不会闪避
+# 松手时自己走位：慢慢绕着对手走，保持约十二米，不会闪避
+# 移动：听方向键，松手时自己慢慢绕圈
 across cross up foe
 circle unit across
 dist len foe
@@ -12,4 +13,8 @@ radial scale toward lean
 roam add circle radial
 slow num 0.5
 move scale roam slow
-push move
+size len stick
+some num 0.1
+idle lt size some
+walk select idle move stick
+push walk

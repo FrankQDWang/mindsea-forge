@@ -1,14 +1,16 @@
 mindsea/2
 # 绕着对手转圈，找到空隙就从侧面切进去
-# 左键：绕到侧面出剑
-# 松开：收回身边
+# 左键：按住就绕到侧面出剑
+# 松开：慢慢收回身边
+# 右键：和左键一起按，改从头顶切入
 toward unit foe
 range len foe
 ring num 4.07
 swirl cross up toward
 gap minus range ring
 pull scale toward gap
-orbit add swirl pull
+turn select alt up swirl
+orbit add turn pull
 glide scale orbit ring
 hover add glide drift
 # 在圈外、灵力够，就切进去，碰到为止
@@ -27,7 +29,9 @@ speed num 25.38
 rush scale toward speed
 cut add rush drift
 fly select go cut hover
-back scale home ring
+ease num 1.5
+slow scale home ease
+back add slow pilot
 want select held fly back
 error sub want vel
 gain num 18.54

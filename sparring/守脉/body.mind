@@ -1,5 +1,6 @@
 mindsea/2
-# 守在灵脉里小圈游走，来剑就让开
+# 松手时自己走位：守在灵脉里小圈游走，来剑就让开
+# 移动：听方向键，松手时自己走位、躲剑
 cross1 cross up vein
 circle unit cross1
 dist len vein
@@ -17,4 +18,8 @@ inside num 3.5
 nearer lt dist inside
 safe both incoming nearer
 move select safe dodge roam
-push move
+size len stick
+some num 0.1
+idle lt size some
+walk select idle move stick
+push walk

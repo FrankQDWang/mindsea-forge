@@ -1,5 +1,6 @@
 mindsea/2
-# 直冲到对手身前三米，有东西飞来就斜着让开继续冲
+# 松手时自己走位：直冲到对手身前三米，有东西飞来就斜着让开继续冲
+# 移动：听方向键，松手时自己走位、躲剑
 line unit relative
 depth dot offset line
 nearest scale line depth
@@ -12,4 +13,8 @@ rush unit foe
 charge scale rush gap
 slip add rush dodge
 move select incoming slip charge
-push move
+size len stick
+some num 0.1
+idle lt size some
+walk select idle move stick
+push walk

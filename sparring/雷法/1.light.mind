@@ -1,5 +1,7 @@
 mindsea/2
 # 剑只守不攻：来剑就撞开，平时停在身前，省下灵力施法
+# 自动：来剑就撞开，平时停在身前
+# 右键：掷剑反击，挡下来剑后最好用
 lag num 0.08
 spot add home offset
 ahead scale relative lag
@@ -15,7 +17,11 @@ post add home shield
 ease num 4
 back scale post ease
 hold add back pilot
-want select incoming rush hold
+guard select incoming rush hold
+toward unit foe
+fast scale toward speed
+throw add fast drift
+want select alt throw guard
 error sub want vel
 gain num 12
 force scale error gain

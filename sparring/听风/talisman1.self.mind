@@ -1,12 +1,7 @@
 mindsea/3
 # 来剑近身，自动向侧面闪开
 # 自动：来剑近身时向侧面闪开
-line unit relative
-depth dot offset line
-nearest scale line depth
-away sub nearest offset
-side unit away
-power num 8
-leap scale side power
+lever cross relative offset
+away cross relative lever
 when incoming
-push leap
+push away

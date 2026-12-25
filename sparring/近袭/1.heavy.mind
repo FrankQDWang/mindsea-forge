@@ -1,5 +1,8 @@
 mindsea/2
-# 追击时预判对手的去向；灵力低于三成就收剑，回到六成五再出手
+# 重剑：预判对手去向的重击
+# 左键：按住就追着对手出剑，灵力低了先收
+# 松开：停在头顶等着
+# 右键：收剑挡在准星方向
 speed num 17
 range len foe
 eta ratio range speed
@@ -9,22 +12,24 @@ line unit lead
 strike scale line speed
 above num 1.5
 over scale up above
-spot add home over
+front scale aim above
+post select alt front over
+spot add home post
 ease num 3
 back scale spot ease
 follow add back pilot
 low num 0.3
-spent lt qi low
-half num 0.5
+step num 0.35
 mark len r0
-was lt half mark
-high num 0.65
-filling lt qi high
-still both was filling
-resting either spent still
-flag select resting up zero
+need plus low mark
+resting lt qi need
+lift scale up step
+flag select resting lift zero
 save0 flag
-want select resting follow strike
+idle not held
+calm either idle alt
+halt either resting calm
+want select halt follow strike
 error sub want vel
 gain num 56
 force scale error gain

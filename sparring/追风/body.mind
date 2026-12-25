@@ -1,5 +1,6 @@
 mindsea/2
-# 绕着对手游走，保持约 4 米；对手离得太远就先去占灵脉；有东西飞来就横向避开
+# 松手时自己走位：绕着对手游走，保持约 4 米；对手太远就去占灵脉
+# 移动：听方向键，松手时自己走位、躲剑
 across cross up foe
 dist len foe
 keep num 4
@@ -16,4 +17,8 @@ nearest scale line depth
 away sub nearest offset
 dodge unit away
 move select incoming dodge turn
-push move
+size len stick
+some num 0.1
+idle lt size some
+walk select idle move stick
+push walk

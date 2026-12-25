@@ -1,7 +1,7 @@
 mindsea/2
 # 穿身而过，再折返回来
-# 左键：追着对手来回穿刺，灵力低了先收
-# 松开：停在头顶等着
+# 左键：按住才来回穿刺，灵力低了先收
+# 松开：慢慢收回头顶
 # 右键：收剑挡在准星方向
 speed num 14.15
 range len foe
@@ -25,7 +25,7 @@ save0 flag
 fly select passing past cut
 post select alt aim up
 spot add home post
-ease num 10.01
+ease num 2
 back scale spot ease
 rest add back pilot
 spent lt qi low
