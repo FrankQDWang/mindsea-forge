@@ -12,7 +12,7 @@ using Mindsea;
 /// </summary>
 static partial class Card
 {
-    public const string PlayName = "play.txt", DraftName = "play-初稿.txt";
+    public const string PlayName = "play.txt", Drafts = "练习", Scores = "成绩.txt";
     const int Look = 12;                                    // ticks between two looks at the fight
     static readonly string[] Ways = { "后退", "上前", "去灵脉", "横移" };
 
@@ -29,7 +29,7 @@ static partial class Card
     {
         public override string ToString()
         {
-            if (Script != null) return PlayName;
+            if (Script != null) return "";
             var keys = new List<string>();
             foreach (var (on, name) in new[] { (Left, "左键"), (Right, "右键") })
                 if (Beat != name && !Rules.Any(r => r.Do == "按" + name) && on) keys.Add("按住" + name);
@@ -169,6 +169,48 @@ static partial class Card
                     }
     }
 
+    static Style Written(string file) => new(false, false, null, Array.Empty<Toggle>(), Script: new Script(file));
+
+    /// <summary>Every way of playing that was practised, oldest first.</summary>
+    static List<(int Number, string File)> Kept(string kit)
+    {
+        string folder = Path.Combine(kit, Drafts);
+        return !Directory.Exists(folder) ? new() : Directory.GetFiles(folder, "*.txt").Select(f => (Number: int.TryParse(Path.GetFileNameWithoutExtension(f), out int n) ? n : 0, File: f))
+            .Where(d => d.Number > 0).OrderBy(d => d.Number).ToList();
+    }
+
+    /// <summary>Puts play.txt beside the earlier drafts, unless it is one of them. Returns its number.</summary>
+    static int Keep(string kit)
+    {
+        string file = Path.Combine(kit, PlayName), text = File.ReadAllText(file).Trim();
+        var kept = Kept(kit);
+        int same = kept.FirstOrDefault(d => File.ReadAllText(d.File).Trim() == text).Number;
+        if (same > 0) return same;
+        int number = kept.Count == 0 ? 1 : kept[^1].Number + 1;
+        Directory.CreateDirectory(Path.Combine(kit, Drafts));
+        File.Copy(file, Path.Combine(kit, Drafts, number + ".txt"));
+        return number;
+    }
+
+    /// <summary>The opponents from easy to hard: the sparring kits in three hands, then the optimised ones.</summary>
+    static IEnumerable<(string Name, Hall Hall)> Tiers(string kit, List<string> foes, int rounds, int first)
+    {
+        for (int i = 0; i < Hands.Levels.Length; i++) yield return (Hands.Levels[i], new Hall(kit, foes, rounds, first) { Level = i });
+        yield return (Kits.StrongName, new Hall(kit, Kits.Rivals(Kits.StrongName).ToList(), rounds, first));
+    }
+
+    /// <summary>What a person does who follows the card to the letter, or null when the card leaves it to them.</summary>
+    static double[] ByCard(string kit, Hall hall)
+    {
+        string file = Path.Combine(kit, FileName);
+        if (!File.Exists(file)) return null;
+        var card = Read(file);
+        if (card.ContainsKey(Open)) return null;
+        if (!card.TryGetValue("核对", out string claim)) return Engine.Map(hall.All, i => Fight(hall.New(i, Nothing), Still(card.GetValueOrDefault("平时", "").Contains("按住左键"), false, null)).Won).ToArray();
+        Rule rule = Parse(claim);
+        return card.GetValueOrDefault("选择", "").StartsWith("没有") ? hall.Always(rule) : hall.Heeding(rule, React);
+    }
+
     public static void Exam(string kit, List<string> foes)
     {
         if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
@@ -196,10 +238,25 @@ static partial class Card
         if (keys.Length > 0) Add("固定节奏", beats[0].Style);
         Add("只看一个状态", ones[0].Style);
         Add("看两个状态", twos[0].Style);
-        string file = Path.Combine(kit, PlayName), draft = Path.Combine(kit, DraftName);
-        if (File.Exists(draft) && File.Exists(file)) Add("你的初稿", new Style(false, false, null, Array.Empty<Toggle>(), Script: new Script(draft)));
-        if (File.Exists(file)) Add("你练好的打法", new Style(false, false, null, Array.Empty<Toggle>(), Script: new Script(file)));
+        if (File.Exists(Path.Combine(kit, PlayName))) Keep(kit);
+        var drafts = Kept(kit);
+        int chosen = 0;
+        if (drafts.Count > 0)
+        {
+            // Neither the opponents they were practised on nor those that give the final result.
+            var judges = Kits.Works().Where(d => Judges.Contains(Kits.Name(d)) && Hands.Fit(d) && Kits.Name(d) != Kits.Name(kit)).ToList();
+            var halls = new[] { 1, 2 }.Select(l => new Hall(kit, judges.Count > 0 ? judges : fresh, 40, 600000) { Level = l }).ToArray();
+            var tried = drafts.Select(d => (d.Number, d.File, Won: halls.SelectMany(h => Engine.Map(h.All, i => Fight(h.New(i, Nothing), Written(d.File)).Won)).Average())).ToList();
+            var top = tried.MaxBy(d => d.Won);
+            chosen = top.Number;
+            if (drafts.Count > 1) Console.WriteLine($"练习的 {drafts.Count} 稿和另外 {(judges.Count > 0 ? judges.Count : fresh.Count)} 套没练过的对手打：{string.Join("，", tried.Select(d => $"第 {d.Number} 稿赢 {d.Won:P0}"))}。选第 {chosen} 稿");
+            if (chosen != drafts[0].Number) Add("你的初稿", Written(drafts[0].File));
+            Add("你练好的打法", Written(top.File));
+        }
+        double[] byCard = ByCard(kit, hall);
         foreach (var (kind, s, won) in rows) Console.WriteLine($"  {kind}：赢 {won.Average():P0}" + (s.Script != null || kind == "什么都不按" ? "" : $"    {s}"));
+
+        if (byCard != null) Console.WriteLine($"  照操作卡打：赢 {byCard.Average():P0}");
 
         Console.WriteLine("\n结论");
         double[] Of(string kind) => rows.FirstOrDefault(r => r.Kind == kind).Won;
@@ -226,29 +283,73 @@ static partial class Card
             Record(kit, best == floor ? "拿起来就能打，练不练差不多" : gain > .25 ? "很值得练，会打和不会打差别很大" : "练熟了会更好",
                 $"没见过的对手 {best.Length} 场：不练赢 {basis * 100:F0}%，会打赢 {best.Average() * 100:F0}%", Open);
         Console.WriteLine($"  值不值得练：{(best == floor ? "练了也不会多赢多少" : $"值得，会打以后从 {basis:P0} 到 {best.Average():P0}{(gain > .25 ? "，差别很大" : "")}")}");
+        Style learnt = best == floor ? null : rows.First(r => r.Won == best).Style, unlearnt = rows.First(r => r.Won == floor).Style;
+        if (learnt != null)
+        {
+            Console.WriteLine($"  对手越强，会不会打的差别：{string.Join("；", Tiers(kit, fresh, 20, 800000).Select(t =>
+            {
+                double Mean(Style s) => Engine.Map(t.Hall.All, i => Fight(t.Hall.New(i, Nothing), s).Won).Average();
+                return $"{t.Name} {Mean(unlearnt):P0} 到 {Mean(learnt):P0}";
+            }))}");
+        }
+        if (byCard != null)
+        {
+            bool left = learnt != null && best.Average() > byCard.Average() + .1 && Better(best, byCard);
+            string better = left ? $"。更好的打法赢 {best.Average():P0}：{(learnt.Script != null ? $"你的第 {chosen} 稿" : learnt)}。想想能不能写进卡里" : "";
+            Console.WriteLine("  操作卡：" + (byCard.Average() < Hopeless ? Useless(byCard.Average()) : Better(floor, byCard) ? $"照着打赢 {byCard.Average():P0}，还不如不用判断的 {basis:P0}，要改" : $"照着打赢 {byCard.Average():P0}") + better);
+        }
         if (Of("你练好的打法") is { } mine)
         {
-            if (Of("你的初稿") is { } first) Console.WriteLine($"  练习前后：{first.Average():P0} 到 {mine.Average():P0}，{(Better(mine, first) ? "练习有用，换了对手也管用" : "换了对手看不出进步")}");
+            if (Of("你的初稿") is not { } first) Console.WriteLine(drafts.Count > 1 ? "  练习前后：后面几稿都没有超过初稿" : "  练习前后：只有一稿，再练几稿才看得出练习值不值");
+            else Console.WriteLine($"  练习前后：{first.Average():P0} 到 {mine.Average():P0}，{(Better(mine, first) ? "练习有用，换了对手也管用" : "换了对手看不出进步")}");
             if (best != mine) Console.WriteLine("  你写的打法没有明显超过更简单的，可以再练，或就用简单的");
         }
         else Console.WriteLine($"  还没有 {PlayName}：写下你会怎么打，用 forge exam {Kits.Name(kit)} --practice 练几轮，就能看出练习值不值");
     }
 
-    /// <summary>The way of playing in play.txt against each sparring kit, for the one who writes it to learn from.</summary>
+    /// <summary>The works that choose the best draft. They are neither practised on nor used for the final result.</summary>
+    static readonly string[] Judges = { "倾山", "回澜坠星诀", "回澜石", "惊弦坠星" };
+
+    /// <summary>The way of playing in play.txt against opponents from easy to hard, for the one who writes it to learn from.</summary>
     public static void Practice(string kit, List<string> foes)
     {
-        string file = Path.Combine(kit, PlayName), draft = Path.Combine(kit, DraftName);
+        string file = Path.Combine(kit, PlayName), scores = Path.Combine(kit, Drafts, Scores);
         if (!File.Exists(file)) throw new Stop($"先在 {Kits.Name(kit)} 里写 {PlayName}，说清什么时候按哪个键、往哪走，例如\n        左键：灵力大于40\n        走位：灵力小于30；后退");
-        var style = new Style(false, false, null, Array.Empty<Toggle>(), Script: new Script(file));
-        if (!File.Exists(draft)) { File.Copy(file, draft); Console.WriteLine($"第一次练，这份打法另存成 {DraftName}，以后用来比较"); }
+        if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
+        Style style = Written(file);
+        int number = Keep(kit);
         const int rounds = 12;
-        var hall = new Hall(kit, foes, rounds, 500000);
-        var fights = Engine.Map(hall.All, i => Fight(hall.New(i, Nothing), style)).ToArray();
         string[] names = foes.Select(Kits.Name).Where(n => n != Kits.Name(kit)).ToArray();
-        Console.WriteLine("对手 | 赢 | 靠灵脉赢 | 灵脉被占满而输 | 灵力低于一成 | 平均几秒 | 自己掉血 | 对手掉血");
+        var tiers = Tiers(kit, foes, rounds, 500000).Select(t => (t.Name, Fights: Engine.Map(t.Hall.All, i => Fight(t.Hall.New(i, Nothing), style)).ToArray())).ToArray();
+        const string columns = " | 赢 | 靠灵脉赢 | 灵脉被占满而输 | 灵力低于一成 | 平均几秒 | 自己掉血 | 对手掉血";
         void Row(string name, Fought[] f) => Console.WriteLine($"{name} | {f.Average(x => x.Won):P0} | {f.Average(x => x.Vein):P0} | {f.Average(x => x.Lost):P0} | {f.Average(x => x.Dry):P0} | {f.Average(x => x.Seconds):F0} | {f.Average(x => x.Hurt):F0} | {f.Average(x => x.Hit):F0}");
-        for (int n = 0; n < names.Length; n++) Row(names[n], fights.Skip(n * rounds).Take(rounds).ToArray());
-        Row("总计", fights);
-        Console.WriteLine($"改 {PlayName} 再练。练好后用 forge exam {Kits.Name(kit)}，换没见过的对手看是不是真的学会了");
+        Console.WriteLine($"第 {number} 稿\n对手强弱{columns}");
+        foreach (var t in tiers) Row(t.Name, t.Fights);
+
+        // Somebody who always loses or always wins learns nothing, so look closely where both happen.
+        int focus = Array.FindIndex(tiers, t => t.Fights.Average(f => f.Won) < .7);
+        if (focus < 0) Console.WriteLine("\n每一层都打得过了");
+        else if (focus == tiers.Length - 1) Console.WriteLine($"\n前三层都打得过了。{Kits.StrongName}多数招式都打不过，不用勉强");
+        else
+        {
+            Console.WriteLine($"\n先练“{tiers[focus].Name}”这一层，打得过再看上一层\n对手{columns}");
+            var each = names.Select((n, i) => (Name: n, Fights: tiers[focus].Fights.Skip(i * rounds).Take(rounds).ToArray())).OrderByDescending(e => e.Fights.Average(f => f.Won)).ToArray();
+            foreach (var e in each) Row(e.Name, e.Fights);
+            var near = each.Where(e => e.Fights.Average(f => f.Won) is > .1 and < .7).Select(e => e.Name).Take(4).ToArray();
+            Console.WriteLine(near.Length > 0 ? $"最值得琢磨的是有输有赢的：{string.Join(" ", near)}" : "没有打得有输有赢的对手，先换一个思路，再细调");
+        }
+
+        // With other opponents the numbers could not be compared.
+        if (!foes.SequenceEqual(Kits.Sparring())) return;
+        string Line(int n) => $"第 {n} 稿：";
+        var lines = (File.Exists(scores) ? File.ReadAllLines(scores) : Array.Empty<string>()).Where(l => l != "" && !l.StartsWith(Line(number))).ToList();
+        lines.Add(Line(number) + string.Join("，", tiers.Select(t => $"{t.Name} {t.Fights.Average(f => f.Won) * 100:F0}%")));
+        lines = lines.OrderBy(l => int.Parse(Regex.Match(l, "\\d+").Value)).ToList();
+        File.WriteAllLines(scores, lines);
+        Console.WriteLine("\n" + string.Join("\n", lines));
+        double Sum(string l) => Regex.Matches(l, @"(\d+)%").Sum(m => double.Parse(m.Groups[1].Value));
+        string top = lines.MaxBy(Sum);
+        if (Sum(top) > Sum(lines.First(l => l.StartsWith(Line(number)))) + 20) Console.WriteLine($"这一稿不如{top.Split('：')[0]}，从那一稿（{Drafts}/{Regex.Match(top, "\\d+").Value}.txt）接着改");
+        Console.WriteLine($"每一稿都留在 {Drafts} 里。改 {PlayName} 再练。练好后用 forge exam {Kits.Name(kit)}，它会换没练过的对手，从所有稿里挑最好的");
     }
 }

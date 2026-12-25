@@ -177,13 +177,15 @@ static partial class Card
             Watch();
         }
 
+        /// <summary>How well the opponent plays, a place in Hands.Levels. Only fights played with Drive know it.</summary>
+        public int Level = 2;
         // What the person means to press, for conditions that remember it.
         public bool LeftWanted, RightWanted;
 
         /// <summary>One step with the keys as the weapon hears them. No name of a way to go leaves the body to its technique.</summary>
         public void Drive(bool l, bool r, string go)
         {
-            InputFrame f = AgentPilot.Read(W, Side), g = AgentPilot.Read(W, 1 - Side);
+            InputFrame f = AgentPilot.Read(W, Side), g = Hands.Rival(W, 1 - Side, Level);
             V to = W.B[1 - Side].P - W.B[Side].P;
             switch (go)
             {
@@ -234,7 +236,8 @@ static partial class Card
             All = Enumerable.Range(0, others.Length * rounds).ToArray();
         }
 
-        public Bout New(int i, Rule rule) => new(mine, others[i / rounds], first + i, i % rounds, rule);
+        public int Level = 2;
+        public Bout New(int i, Rule rule) => new(mine, others[i / rounds], first + i, i % rounds, rule) { Level = Level };
 
         /// <summary>Plays as usual, noting when the moment of every rule comes and how long it stays. The rules must share their usual keys.</summary>
         public (List<Moment>[] Moments, double Won, int Ticks)[] Usual(Rule[] rules) => Engine.Map(All, i =>
@@ -448,7 +451,13 @@ static partial class Card
         bool true_ = rule.Cost switch { "多挨打" => v.Hurt < -.3, "少打中" => v.Hit > .3, "费灵力" => v.Qi > 2, "丢灵脉" => v.Vein > .1, "慢慢吃亏" => v.With > v.Without + Math.Max(Matters, v.Doubt), _ => v.Hurt > -.3 && v.Hit < .3 };
         if (!true_) v.Problems.Add($"“错过{rule.Cost}”不对：照做以后 3 秒内，自己掉血 {v.Hurt:+0.0;-0.0;0}，对手掉血 {v.Hit:+0.0;-0.0;0}，灵力 {v.Qi:+0;-0;0} 个百分点，独占灵脉 {v.Vein:+0.0;-0.0;0} 秒");
         if (v.With < v.Without - Math.Max(Matters, v.Doubt)) v.Problems.Add($"照卡上做反而更容易输：{v.With:P0}，不理会 {v.Without:P0}。换一个时机或选择");
+        else if (v.With < v.Mindless - v.Margin) v.Problems.Add($"照卡上做赢 {v.With:P0}，还不如{v.Way}的 {v.Mindless:P0}。改“平时”或换一个选择");
+        else if (v.With < Hopeless) v.Problems.Add(Useless(v.With));
     }
+
+    /// <summary>Below this a person who does what the card says learns only that it does not work.</summary>
+    const double Hopeless = .2;
+    static string Useless(double won) => $"照卡上做只赢 {won:P0}，几乎赢不了，先别给玩家。先改招式，或用 forge exam 找出真正要紧的事写进卡里";
 
     const string Loosely = "隔|不时|随时|经常|不用等";
 
@@ -530,6 +539,7 @@ static partial class Card
             double margin = Math.Max(Matters, Doubt(always, plain));
             Console.WriteLine($"\n核对：{rule.Before}，一直{rule.Do}，{always.Length} 场赢 {always.Average():P0}；只按键不走位，最好的是{way}，赢 {plain.Average():P0}，误差约 {margin * 100:F0}");
             if (always.Average() <= plain.Average() + margin) problems.Add($"一直{rule.Do}不会多赢，“平时”别这么写，“核对”也删掉");
+            else if (always.Average() < Hopeless) problems.Add(Useless(always.Average()));
             line = "一直这样打就好，不用等时机";
             detail = $"{against} {always.Length} 场：这样打赢 {always.Average() * 100:F0}%，{(way == "什么都不按" ? "不按键" : "只按住左键")}赢 {plain.Average() * 100:F0}%";
         }

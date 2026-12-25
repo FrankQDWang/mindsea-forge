@@ -177,10 +177,9 @@ sealed class Hands
     public static string Level = "高手";
 
     // The same numbers as AgentControl in mindsea-arena.
-    static InputFrame Rival(Arena w, int side)
+    public static InputFrame Rival(Arena w, int side, int level)
     {
         InputFrame f = AgentPilot.Read(w, side);
-        int level = Array.IndexOf(Levels, Level);
         if (level == 2) return f;
         float now = w.Tick * Arena.Dt, since = now - (level == 0 ? 4 : 2);
         f.Held = since >= 0 && since % (level == 0 ? 6 : 3.5f) < (level == 0 ? .7f : 1.4f);
@@ -190,7 +189,7 @@ sealed class Hands
 
     static (double Won, double Vein, double Dry, double Seconds, int Hits) Fight(Loadout mine, Loadout foe, int round, Way way, int seed)
     {
-        int seat = round & 1;
+        int seat = round & 1, level = Array.IndexOf(Levels, Level);
         Arena w = seat == 0 ? new Arena(Laws.Draft02, mine, foe) : new Arena(Laws.Draft02, foe, mine);
         Spawn.Place(w, 8 + round / 2 % 3 * 4);
         var random = new Random(1000 + seed);
@@ -203,7 +202,7 @@ sealed class Hands
         int empty = 0;
         while (!w.Finished)
         {
-            InputFrame a = hands.Read(w, seat), b = Rival(w, 1 - seat);
+            InputFrame a = hands.Read(w, seat), b = Rival(w, 1 - seat, level);
             w.Step(seat == 0 ? a : b, seat == 0 ? b : a);
             if (w.Qi[seat] < Laws.Draft02.Qi * .05f) empty++;
         }
