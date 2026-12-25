@@ -169,6 +169,13 @@ static partial class Card
                     }
     }
 
+    /// <summary>The keys that anything in the loadout listens to.</summary>
+    static string[] Heard(string kit)
+    {
+        string all = string.Join("\n", Directory.GetFiles(kit, "*.mind").Select(File.ReadAllText));
+        return new[] { ("左键", "held"), ("右键", "alt") }.Where(k => Touch.Reads(all, k.Item2)).Select(k => k.Item1).ToArray();
+    }
+
     static Style Written(string file) => new(false, false, null, Array.Empty<Toggle>(), Script: new Script(file));
 
     /// <summary>Every way of playing that was practised, oldest first.</summary>
@@ -214,8 +221,7 @@ static partial class Card
     public static void Exam(string kit, List<string> foes)
     {
         if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
-        string all = string.Join("\n", Directory.GetFiles(kit, "*.mind").Select(File.ReadAllText));
-        var keys = new[] { ("左键", "held"), ("右键", "alt") }.Where(k => Touch.Reads(all, k.Item2)).Select(k => k.Item1).ToArray();
+        string[] keys = Heard(kit);
         bool[] Can(string key) => keys.Contains(key) ? new[] { false, true } : new[] { false };
         var fresh = Kits.Works().Where(d => Unseen.Contains(Kits.Name(d)) && Hands.Fit(d) && Kits.Name(d) != Kits.Name(kit)).ToList();
         if (fresh.Count == 0) throw new Stop("找不到没拿来练的对手，works 里自带的招式至少要留一套");
@@ -310,6 +316,51 @@ static partial class Card
     /// <summary>The works that choose the best draft. They are neither practised on nor used for the final result.</summary>
     static readonly string[] Judges = { "倾山", "回澜坠星诀", "回澜石", "惊弦坠星" };
 
+    /// <summary>
+    /// Losing or winning alone does not say what to change. Plays the same opponents in other simple ways: if none wins, the loadout
+    /// is to blame and not the keys, and an opponent against whom every way ends alike cannot teach which key to press.
+    /// </summary>
+    static void Advise(string kit, List<string> foes, Style mine, int focus, string[] names, int rounds)
+    {
+        string[] keys = Heard(kit);
+        bool left = keys.Contains("左键");
+        var others = new List<Style> { Still(false, false, null) };
+        if (left) others.Add(Still(true, false, null));
+        if (keys.Contains("右键")) others.Add(Still(false, true, null));
+        if (keys.Length == 2) others.Add(Still(true, true, null));
+        foreach (string key in keys) others.Add(Still(left && key != "左键", false, null) with { Beat = key, Period = 192, Down = 96 });
+        others.AddRange(Ways.Select(w => Still(left, false, w)));
+        for (int level = focus; level < Hands.Levels.Length; level++)
+        {
+            // Best and worst are chosen in some fights and compared in others, or luck alone would set them apart.
+            Hall pick = new(kit, foes, rounds, 520000) { Level = level }, test = new(kit, foes, rounds, 540000) { Level = level };
+            Fought[][] Play(Hall hall) => others.Append(mine).Select(s => Engine.Map(hall.All, i => Fight(hall.New(i, Nothing), s)).ToArray()).ToArray();
+            Fought[][] first = Play(pick), then = Play(test);
+            double Won(Fought[] f, int foe) => f.Skip(foe * rounds).Take(rounds).Average(x => x.Won);
+            int own = others.Count, top = Enumerable.Range(0, own).MaxBy(s => first[s].Average(f => f.Won));
+            double best = then[top].Average(f => f.Won), now = then[own].Average(f => f.Won);
+            if (level == focus && Math.Max(best, now) < .2)
+            {
+                Fought[] f = best > now ? then[top] : then[own];
+                string why = f.Average(x => x.Hit) < 25 ? "几乎打不疼对手，先让兵器碰得到、碰得重" : f.Average(x => x.Dry) > .3 ? "灵力老是见底，先让招式省一点"
+                    : f.Average(x => x.Lost) > .4 ? "灵脉总被占满，先让人守得住灵脉" : "挨打太多，先让人躲得开或挡得住";
+                Console.WriteLine($"换了 {own} 种简单的打法，最好也只赢 {Math.Max(best, now):P0}。问题多半在招式，不在按法：{why}。招式改好再练");
+                return;
+            }
+            if (level == focus && best > now + .15) Console.WriteLine($"问题在打法：同一套招式，只要{others[top]}就赢 {best:P0}，这一稿只有 {now:P0}。先换思路，再细调"
+                + (then[top].Average(f => f.Hit) < 25 ? "。不过那样兵器几乎没打疼对手，别停在这里" : ""));
+            var useful = names.Select((n, i) =>
+            {
+                var order = Enumerable.Range(0, first.Length).OrderBy(s => Won(first[s], i)).ToArray();
+                return (Name: n, Now: (Won(first[own], i) + Won(then[own], i)) / 2, Gap: Won(then[order[^1]], i) - Won(then[order[0]], i));
+            }).Where(e => e.Gap >= .3 && e.Now < .9).OrderByDescending(e => e.Gap).Select(e => e.Name).Take(4).ToArray();
+            if (useful.Length == 0) continue;
+            Console.WriteLine($"最值得琢磨的是换种打法就会改变输赢的{(level == focus ? "" : $"，在“{Hands.Levels[level]}”这一层")}：{string.Join(" ", useful)}");
+            return;
+        }
+        Console.WriteLine("和这些陪练打，怎么按、怎么走结果都差不多，练不出按法。想让玩家有事可做，要改招式");
+    }
+
     /// <summary>The way of playing in play.txt against opponents from easy to hard, for the one who writes it to learn from.</summary>
     public static void Practice(string kit, List<string> foes)
     {
@@ -335,8 +386,7 @@ static partial class Card
             Console.WriteLine($"\n先练“{tiers[focus].Name}”这一层，打得过再看上一层\n对手{columns}");
             var each = names.Select((n, i) => (Name: n, Fights: tiers[focus].Fights.Skip(i * rounds).Take(rounds).ToArray())).OrderByDescending(e => e.Fights.Average(f => f.Won)).ToArray();
             foreach (var e in each) Row(e.Name, e.Fights);
-            var near = each.Where(e => e.Fights.Average(f => f.Won) is > .1 and < .7).Select(e => e.Name).Take(4).ToArray();
-            Console.WriteLine(near.Length > 0 ? $"最值得琢磨的是有输有赢的：{string.Join(" ", near)}" : "没有打得有输有赢的对手，先换一个思路，再细调");
+            Advise(kit, foes, style, focus, names, rounds);
         }
 
         // With other opponents the numbers could not be compared.
