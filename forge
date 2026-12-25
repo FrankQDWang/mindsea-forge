@@ -129,6 +129,10 @@ def report(name, foe, fights):
            f"平均 {mean(f['Seconds'] for f in fights):.0f} 秒，"
            f"剩余生命 {mean(m['Life'] for m, _ in pairs):.0f} 比 {mean(t['Life'] for _, t in pairs):.0f}，"
            f"最重一击打掉 {hardest(t for _, t in pairs):.0f}"]
+    held = [mean(s["VeinHeld"] for s in side) for side in zip(*pairs)]
+    if max(held) >= 1:
+        by_vein = [sum(f["End"] == "vein" and f["Winner"] == n for f in fights) for n in (name, foe)]
+        out.append(f"  独占灵脉：平均 {held[0]:.0f} 秒比 {held[1]:.0f} 秒，靠它赢 {by_vein[0]} 场、输 {by_vein[1]} 场")
     for i, w in enumerate(pairs[0][0]["Weapons"]):
         ws = [m["Weapons"][i] for m, _ in pairs]
         out.append(f"  {w['File']}：每场命中 {mean(x['Hits'] for x in ws):.1f} 次、伤害 {mean(x['Damage'] for x in ws):.0f}，"
@@ -212,7 +216,8 @@ def timeline(rows, fight, start, end, every, who=("己", "敌")):
     things = [k[:-2] for k in rows[0] if k.endswith(".x") and k not in ("a.pilot.x", "b.pilot.x")]
     label = lambda k: who[k[0] == "b"] + " " + k[2:]
     print("每件东西写：离目标几米（目标是它的敌人） / 比目标高几米 / 速度 m/s")
-    print(f"秒 | 生命 {who[0]}:{who[1]} | 灵力 {who[0]}:{who[1]} | 两人距离 | 移动速度 {who[0]}:{who[1]} | " + " | ".join(map(label, things)))
+    vein = "a.vein" in rows[0]      # records made before the vein existed lack it
+    print(f"秒 | 生命 {who[0]}:{who[1]} | 灵力 {who[0]}:{who[1]} | " + (f"已占灵脉秒数 {who[0]}:{who[1]} | " if vein else "") + f"两人距离 | 移动速度 {who[0]}:{who[1]} | " + " | ".join(map(label, things)))
     wounds = sorted((w["Time"], f"{who[i]}方被 {w['By']} 打掉 {w['Damage']:.0f}")
                     for i in (0, 1) for w in fight["Sides"][i]["Wounds"] if w["Damage"] >= .5)
     last = start - .01
@@ -231,7 +236,8 @@ def timeline(rows, fight, start, end, every, who=("己", "敌")):
             p = vec(r, k)
             target = b if k[0] == "a" else a
             cells.append("-" if p is None else f"{math.dist(p, target):.1f}/{p[1] - target[1]:+.1f}/{speed(r, k):.0f}")
-        print(f"{r['t']:.1f} | {r['a.hp']:.0f}:{r['b.hp']:.0f} | {r['a.qi']:.0f}:{r['b.qi']:.0f} | {math.dist(a, b):.1f} | "
+        print(f"{r['t']:.1f} | {r['a.hp']:.0f}:{r['b.hp']:.0f} | {r['a.qi']:.0f}:{r['b.qi']:.0f} | "
+              + (f"{r['a.vein']:.0f}:{r['b.vein']:.0f} | " if vein else "") + f"{math.dist(a, b):.1f} | "
               f"{speed(r, 'a.pilot'):.1f}:{speed(r, 'b.pilot'):.1f} | " + " | ".join(cells))
     for at, text in wounds:
         if last < at <= end:
@@ -290,7 +296,7 @@ def review(name, start, end, every):
 
 def publish(path):
     if (ROOT / "sparring" / path.name).exists():
-        stop(f"{path.name} 是游戏自带的名字，放进去会把自带的那套顶掉，请换个名字")
+        stop(f"{path.name} 是陪练或游戏自带的名字，放进去可能顶掉自带的那套，请换个名字")
     if not check(path):
         stop("还不能上场，没有放进游戏")
     GAME.mkdir(parents=True, exist_ok=True)

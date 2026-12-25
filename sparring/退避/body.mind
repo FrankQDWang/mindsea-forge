@@ -1,0 +1,19 @@
+mindsea/2
+# 尽量拉远，边退边恢复灵力
+across cross up foe
+circle unit across
+dist len foe
+keep num 19
+gap minus dist keep
+pull num 0.3
+lean mul gap pull
+toward unit foe
+radial scale toward lean
+roam add circle radial
+line unit relative
+depth dot offset line
+nearest scale line depth
+away sub nearest offset
+dodge unit away
+move select incoming dodge roam
+push move

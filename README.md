@@ -33,7 +33,7 @@ MindSea 创造台：用大白话说出想法，Agent 把它写成兵器、功法
 ## 目录
 
 - `works/`：创造出来的配置。
-- `sparring/`：陪练用的几套，取自游戏自带的配置。
+- `sparring/`：陪练用的几套，取自游戏和规则引擎自带的配置。
 - `docs/手册.md`：写给 Agent 的创作手册。
 - `forge`：检查、试打、看轨迹、调数字、复盘、放进游戏的命令，`./forge -h` 有说明。
 - `core/`：[规则引擎](https://github.com/FrankQDWang/mindsea-core)，一切以它的裁定为准。首次克隆后运行 `git submodule update --init`。
