@@ -12,6 +12,7 @@
     <RollForward>Major</RollForward>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="play.json" LogicalName="play.json" />
     <Compile Include="../core/Runtime/**/*.cs" LinkBase="core" />
     <Compile Include="../core/Tests~/Trials.cs" Link="core/Trials.cs" />
   </ItemGroup>

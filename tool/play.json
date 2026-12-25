@@ -1,0 +1,33 @@
+{
+  "instructions": "识海是一款 3D 斗法游戏。你操纵场上的一个人物。先调用 join 等开打，拿到规则和双方的配置。然后不停地调用 act：每次下一道战术，等几秒，返回最新战况。你管战术，瞄准、躲闪和剑怎么飞由功法执行。命令一直有效，直到你改它。战斗不会停下来等你想，所以每次想得短一点。超过 15 秒没有新命令，内置 Agent 会先替你打。status 是 over 时这一场结束。",
+  "tools": [
+    {
+      "name": "join",
+      "description": "上场。等到有一场开打、而且有一方留给你，就返回规则、双方配置和当前战况。游戏没开时会先等它打开。最多等 40 秒，返回 waiting 时再调用一次。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "side": { "type": "string", "description": "想操纵哪一方。不写就坐空着的那一方", "enum": ["我方", "对手"] } },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": false, "openWorldHint": false }
+    },
+    {
+      "name": "act",
+      "description": "下一道战术，等几秒，返回最新战况。没写的项保持原样，什么都不写就是只看战况。受重伤、对手放法术或独占灵脉时会提前返回。不停地调用它，直到 status 是 over。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "move": { "type": "string", "description": "怎么走位。占灵脉：去台中央，在里面绕圈。逼近：贴到对手 3 米。绕行：离对手 8 米绕圈。拉开：离对手 14 米。听功法：不按方向键，由功法决定", "enum": ["占灵脉", "逼近", "绕行", "拉开", "听功法"] },
+          "strike": { "type": "string", "description": "怎么出手。强攻：一直按住左键，费灵力。轮番：按一阵松一阵。收手：松开左键，让灵力恢复。兵器在这两种情况下各做什么，看功法注释里的“左键”和“松开”", "enum": ["强攻", "轮番", "收手"] },
+          "alt": { "type": "boolean", "description": "是否一直按住右键变招。做什么看功法注释里的“右键”，多半会盖过左键，所以用完记得改回 false。功法里没有用到 alt 就没有效果" },
+          "cast": { "type": "boolean", "description": "true：法术一就绪、灵力也够，就放。false：先留着" },
+          "weapon": { "type": "integer", "description": "出手和变招用哪件兵器。0 是两件都用", "enum": [0, 1, 2] },
+          "say": { "type": "string", "description": "可选。对场上说的一句话，会显示在屏幕上，最多 40 个字" },
+          "wait": { "type": "number", "description": "过几秒返回，0 到 10，默认 2", "minimum": 0, "maximum": 10 }
+        },
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": false, "openWorldHint": false }
+    }
+  ]
+}

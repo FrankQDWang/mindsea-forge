@@ -26,6 +26,8 @@ static class Program
                                                 看游戏里打过的一场，默认是最近一场
         forge publish <名字>                    检查后放进游戏
         forge list                              列出能用的名字
+        forge install [--to 文件夹]             把创造台放进 ~/MindSea，不动玩家已有的招式
+        forge play                              由 Agent 自己启动，用来连上游戏、上场打，不用手动运行
         """;
 
     static int Main(string[] args)
@@ -51,7 +53,7 @@ static class Program
             if (!args[i].StartsWith("--")) { words.Add(args[i]); continue; }
             string key = args[i];
             if (key == "--right") { options[key] = null; continue; }
-            if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
+            if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every" or "--to")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
             options[key] = new List<string>();
             // --vs takes every following name, the others take one number.
             while (i + 1 < args.Length && !args[i + 1].StartsWith("--") && (key == "--vs" || options[key].Count == 0)) options[key].Add(args[++i]);
@@ -66,6 +68,8 @@ static class Program
 
         string verb = words.Count > 0 ? words[0] : "help";
         if (verb == "help") { Console.WriteLine(Help); return 0; }
+        if (verb == "install") { Install.Run(options.TryGetValue("--to", out var to) ? Path.GetFullPath(to[0]) : Kits.Home); return 0; }
+        if (verb == "play") { Play.Run().GetAwaiter().GetResult(); return 0; }
         if (verb == "list") { Kits.List(); return 0; }
         if (verb == "review") { Reports.Review(words.ElementAtOrDefault(1), Number("--start", 0), Number("--end", 600), Number("--every", 1)); return 0; }
         if (verb is not ("check" or "keys" or "try" or "trace" or "tune" or "publish")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");

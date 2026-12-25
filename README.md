@@ -8,11 +8,13 @@ Codex、Claude Code、Antigravity 都能用。不需要 API key，也不需要 U
 
 把下面这段话发给你的 Agent：
 
-> 从 https://github.com/FrankQDWang/mindsea-forge/releases/latest 下载适合我电脑的压缩包，解压到我的用户文件夹下的 MindSea 文件夹，不要覆盖里面已有的 works 文件夹。然后读里面的 AGENTS.md，告诉我能做什么。
+> 从 https://github.com/FrankQDWang/mindsea-forge/releases/latest 下载适合我电脑的压缩包，解压到一个临时文件夹，在里面运行 forge install。然后读我的用户文件夹下 MindSea/AGENTS.md，告诉我能做什么。
 
-以后用 Agent 打开 `MindSea` 文件夹，直接说想法就行。它会自己读到说明。
+以后用 Agent 打开 `MindSea` 文件夹，直接说想法就行，它会自己读到说明。更新也是同一段话，你自己的招式不会被覆盖。
 
-想自己动手的话，压缩包这样选：
+在同一个文件夹里，也可以让它上场：说“上场跟我打一场”，再到游戏的备战界面把对手选成“你的 Agent”。
+
+想自己动手的话，压缩包这样选，解压后在里面运行 `./forge install`（Windows 是 `.\forge.exe install`）：
 
 | 电脑 | 文件 |
 | --- | --- |
@@ -53,7 +55,7 @@ Mac 上用浏览器下载时，系统会拦住没有经过苹果认证的程序�
 - `AGENTS.md`：写给 Agent 的说明，三家都会自动读。`CLAUDE.md` 只是指向它。
 - `works/`：创造出来的配置。
 - `sparring/`：陪练用的几套，取自游戏和规则引擎自带的配置。
-- `docs/手册.md`：写给 Agent 的创作手册。
+- `docs/手册.md`：写给 Agent 的创作手册。`docs/上场.md`：Agent 上场打时看的说明。
 - `forge`：检查、试打、看轨迹、调数字、复盘、放进游戏的命令。
 
 配置放在 `~/MindSea/Loadouts/`，游戏从那里读取。对战记录在 `~/MindSea/Battles/`，由游戏写入。

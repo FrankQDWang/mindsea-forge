@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 static class Kits
 {
     public static readonly string Root = FindRoot();
-    static readonly string Home = Environment.GetEnvironmentVariable("MINDSEA_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MindSea");
+    public static readonly string Home = Environment.GetEnvironmentVariable("MINDSEA_HOME") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MindSea");
     static readonly string Game = Path.Combine(Home, "Loadouts");
     public static readonly string Battles = Path.Combine(Home, "Battles");
 
