@@ -1,7 +1,7 @@
 mindsea/2
 # 从头顶绕到对手身后，再回头刺
 # 左键：绕到身后，灵力够就回刺
-# 松开：藏在对手身后等着
+# 松开：这一下刺完，再藏到对手身后
 # 右键：点一下，不绕了直接刺
 between sub foe home
 line unit between

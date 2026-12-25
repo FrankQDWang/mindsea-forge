@@ -89,7 +89,7 @@ sealed class Hands
         return f;
     }
 
-    static Loadout Load(string kit) => Loadout.FromFiles(Kits.Name(kit), Directory.GetFiles(kit).Select(f => new KeyValuePair<string, string>(Path.GetFileName(f), File.ReadAllText(f))));
+    public static Loadout Load(string kit) => Loadout.FromFiles(Kits.Name(kit), Directory.GetFiles(kit).Select(f => new KeyValuePair<string, string>(Path.GetFileName(f), File.ReadAllText(f))));
 
     public static void Try(string kit, List<string> foes)
     {
@@ -111,11 +111,25 @@ sealed class Hands
         }
     }
 
+    public static bool Fit(string kit) => Load(kit).Problems(Laws.Draft02).Count == 0;
+
+    /// <summary>The same fights for every loadout given the same opponents, so that versions can be compared.</summary>
+    public static (double Steady, double Timed, int Fights) Score(string kit, List<string> foes)
+    {
+        const int rounds = 12;
+        Loadout mine = Load(kit);
+        Loadout[] others = foes.Select(Load).ToArray();
+        if (others.Length == 0) throw new Stop("没有可以打的对手，同名的不算");
+        int n = others.Length * rounds;
+        double Won(string name) => Engine.Map(Enumerable.Range(0, n).ToArray(), i => Fight(mine, others[i / rounds], i % rounds, Ways.First(w => w.Name == name), i).Won).Average();
+        return (Won("一直按住左键"), Won("来剑才点左键"), n);
+    }
+
     static (double Won, double Vein, double Dry) Fight(Loadout mine, Loadout foe, int round, Way way, int seed)
     {
         int seat = round & 1;
         Arena w = seat == 0 ? new Arena(Laws.Draft02, mine, foe) : new Arena(Laws.Draft02, foe, mine);
-        Spawn.Place(w, 8 + round / 2 * 4);
+        Spawn.Place(w, 8 + round / 2 % 3 * 4);
         var random = new Random(1000 + seed);
         for (int side = 0; side < 2; side++)
         {

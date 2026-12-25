@@ -35,6 +35,10 @@ static class Install
         {
             // The workshop's own files: replaced one by one, so nothing else in these folders is lost.
             foreach (string f in new[] { "AGENTS.md", "CLAUDE.md" }) Put(Path.Combine(from, f), Path.Combine(to, f));
+            // A part that a sparring kit no longer has would make it too heavy to fight.
+            foreach (string kit in Directory.GetDirectories(Path.Combine(from, "sparring")).Where(k => Directory.Exists(Path.Combine(to, "sparring", Path.GetFileName(k)))))
+                foreach (string f in Directory.GetFiles(Path.Combine(to, "sparring", Path.GetFileName(kit)), "*.mind"))
+                    if (!File.Exists(Path.Combine(kit, Path.GetFileName(f)))) File.Delete(f);
             foreach (string folder in new[] { "docs", "sparring" }) PutAll(Path.Combine(from, folder), Path.Combine(to, folder));
             // The player's: only what is missing.
             foreach (string kit in Directory.GetDirectories(Path.Combine(from, "works")))

@@ -25,6 +25,10 @@ static class Program
                                                 把几个数字换着试，排出哪组最好，不改文件
         forge review [记录名里的几个字] [--start 秒] [--end 秒] [--every 秒]
                                                 看游戏里打过的一场，默认是最近一场
+        forge versions <名字>                   列出每一版。试打和放进游戏时会自动存一版，旧版也能用“名字@版本号”试打
+        forge compare <名字> [版本号…] [--vs 对手…]
+                                                各版和同一批对手打，看哪版更好
+        forge back <名字> [版本号]              退回旧版，不写版本号就是上一版；现在的样子也会存好
         forge publish <名字>                    检查后放进游戏
         forge list                              列出能用的名字
         forge install [--to 文件夹]             把创造台放进 ~/MindSea，不动玩家已有的招式
@@ -73,7 +77,7 @@ static class Program
         if (verb == "play") { Play.Run().GetAwaiter().GetResult(); return 0; }
         if (verb == "list") { Kits.List(); return 0; }
         if (verb == "review") { Reports.Review(words.ElementAtOrDefault(1), Number("--start", 0), Number("--end", 600), Number("--every", 1)); return 0; }
-        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "publish")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
+        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
         if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
 
         string kit = Kits.Find(words[1]);
@@ -85,8 +89,13 @@ static class Program
         }
         bool right = options.ContainsKey("--right");
         if (right && verb is not ("try" or "trace")) throw new Stop("--right 只能和 try、trace 一起用");
+        int Version(string s) => int.TryParse(s.Split('@')[^1], out int n) ? n : throw new Stop($"版本号要写数字，不是 {s}");
+        if (verb is "try" or "hands" && Hands.Fit(kit)) Versions.Keep(kit);
         switch (verb)
         {
+            case "versions": Versions.List(kit); break;
+            case "compare": Versions.Compare(kit, words.Skip(2).Select(Version).ToList(), foes); break;
+            case "back": Versions.Back(kit, words.Count > 2 ? Version(words[2]) : null); break;
             case "check": return Kits.Check(kit) ? 0 : 1;
             case "keys": Kits.PrintKeys(kit); break;
             case "hands": Hands.Try(kit, foes); break;

@@ -19,7 +19,7 @@ static class Kits
         return Directory.GetCurrentDirectory();
     }
 
-    static IEnumerable<string> Shelves => new[] { Path.Combine(Root, "works"), Path.Combine(Root, "sparring"), Game, Path.Combine(Root, "core", "Tests~", "Loadouts") };
+    static IEnumerable<string> Shelves => new[] { Path.Combine(Root, "works"), Path.Combine(Root, "sparring"), Path.Combine(Root, "versions"), Game, Path.Combine(Root, "core", "Tests~", "Loadouts") };
 
     static bool IsKit(string path) => Directory.Exists(path) && Directory.EnumerateFiles(path, "*.mind").Any();
 
@@ -50,7 +50,7 @@ static class Kits
     {
         int code = Trials.Run(new[] { "check", kit });
         Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
-        foreach (string h in Habits(kit).Concat(Looks(kit))) Console.WriteLine("建议  " + h);
+        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
         return code == 0;
     }
 
@@ -76,6 +76,27 @@ static class Kits
             Console.WriteLine($"{Path.GetFileName(f)}：{Comments(f).FirstOrDefault()}");
             foreach (var (label, text) in Keys(f)) Console.WriteLine($"  {label}：{text}");
         }
+        if (Hands.Load(kit).Problems(Mindsea.Laws.Draft02).Count > 0) return;
+        Touch.Result real = Touch.Measure(kit);
+        Console.WriteLine("实测（和各个陪练打，在同一时刻按与不按各走一遍）");
+        foreach (Touch.Weapon w in real.Weapons)
+        {
+            Console.WriteLine($"  {w.File}");
+            foreach (var (label, text) in Touch.Facts(w)) Console.WriteLine($"    {label}：{text}");
+        }
+        if (real.HasBody) Console.WriteLine($"  body.mind\n    移动：按着方向键时，{real.Obeys:P0} 的时间照着走，其余由功法接管");
+        foreach (string m in Mismatches(kit, real)) Console.WriteLine("建议  " + m);
+    }
+
+    static IEnumerable<string> Mismatches(string kit, Touch.Result real)
+    {
+        foreach (Touch.Weapon w in real.Weapons)
+        {
+            var keys = Keys(Path.Combine(kit, w.File));
+            foreach (string m in Touch.Mismatches(w, label => keys.FirstOrDefault(k => k.Label == label).Text)) yield return m;
+        }
+        if (real.HasBody && real.Obeys < .5)
+            yield return $"body.mind：按着方向键时只有 {real.Obeys:P0} 的时间照着走。让方向键优先，或在“移动”里写明什么时候会接管";
     }
 
     /// <summary>Things the rules allow but that make a loadout awkward to play.</summary>
@@ -110,6 +131,8 @@ static class Kits
             {
                 string label = name == "body.mind" ? "移动" : name == "spell.mind" ? "施法" : "自动";
                 if (!Has(label)) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
+                foreach (var (word, key) in new[] { ("held", "左键"), ("alt", "右键") })
+                    if (code.Contains(word) && !Has(key)) yield return $"{name}：用到了 {word}，却缺少一行“# {key}：…”，玩家不知道按键还会影响它";
                 if (name == "body.mind" && !code.Contains("stick")) yield return $"{name}：没有用到 stick，玩家的移动键会失效";
             }
         }
@@ -157,11 +180,25 @@ static class Kits
 
     // Publishing -----------------------------------------------------------------------
 
+    /// <summary>What the game folder has of this name, the oldest first.</summary>
+    public static IEnumerable<(string Folder, DateTime Made)> Published(string name)
+    {
+        string old = Path.Combine(Game, ".old");
+        if (Directory.Exists(old))
+            foreach (string d in Directory.GetDirectories(old, name + "-*").Where(IsKit).OrderBy(d => d, StringComparer.Ordinal))
+                if (DateTime.TryParseExact(Path.GetFileName(d)[(name.Length + 1)..], "yyyyMMdd-HHmmss", null, System.Globalization.DateTimeStyles.None, out DateTime made)) yield return (d, made);
+        if (InGame(name) is string now) yield return (now, Directory.GetLastWriteTime(now));
+    }
+
+    public static string InGame(string name) => IsKit(Path.Combine(Game, name)) ? Path.Combine(Game, name) : null;
+
     public static void Publish(string kit)
     {
         string name = Name(kit), target = Path.Combine(Game, name);
         if (Directory.Exists(Path.Combine(Root, "sparring", name))) throw new Stop($"{name} 是陪练或游戏自带的名字，放进去可能顶掉自带的那套，请换个名字");
+        if (name.Contains('@')) throw new Stop($"这是旧版，先用 forge back {name.Replace('@', ' ')} 退回，再放进游戏");
         if (!Check(kit)) throw new Stop("还不能上场，没有放进游戏");
+        Versions.Keep(kit);
         if (Path.GetFullPath(target) == kit) throw new Stop("它已经在游戏的文件夹里了");
         Directory.CreateDirectory(Game);
         string fresh = Path.Combine(Game, ".new-" + Guid.NewGuid().ToString("N"));      // the game skips names starting with a dot
