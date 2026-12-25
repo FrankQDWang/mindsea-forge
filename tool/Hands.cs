@@ -5,39 +5,84 @@ using System.Linq;
 using Mindsea;
 using V = System.Numerics.Vector3;
 
-/// <summary>Plays a loadout the way people press its keys. The engine's own bench only ever holds the left one.</summary>
+/// <summary>
+/// Plays a loadout the way people press its keys: one weapon selected, taps that count for 0.8 s, one key after
+/// or on top of the other, and a quarter of a second to react. The engine's own bench only ever holds the left key.
+/// </summary>
 sealed class Hands
 {
-    static readonly string[] Ways = { "一直按左键", "左键时按时松", "再加：每三秒点一下右键", "再加：来剑才按右键", "两个键都乱按" };
-    const int Rounds = 6;
+    public const int React = 15, Tap = 48;      // ticks
 
-    readonly int way;
+    /// <summary>The two mouse buttons as the game reads them, see PlayerControl in mindsea-arena.</summary>
+    sealed class Keys
+    {
+        int leftUntil, rightUntil;
+        public bool LeftDown, RightDown;
+        // The newer of two taps counts, but a key that is really held stays on, so both can be on together.
+        public void TapLeft(int t) { leftUntil = t + Tap; rightUntil = 0; }
+        public void TapRight(int t) { rightUntil = t + Tap; leftUntil = 0; }
+        public bool Left(int t) => LeftDown || t < leftUntil;
+        public bool Right(int t) => RightDown || t < rightUntil;
+    }
+
+    sealed class Way
+    {
+        public string Name;
+        public Action<Hands, int> Press;        // called every tick with the time
+        public bool Holds;                      // may simply mean not to strike
+        public Func<Loadout, bool> Fits = _ => true;
+    }
+
+    static readonly Way[] Ways =
+    {
+        new() { Name = "一直按住左键", Press = (h, t) => h.keys.LeftDown = true },
+        new() { Name = "什么都不按", Press = (h, t) => { } },
+        new() { Name = "左键时按时松", Press = (h, t) => h.keys.LeftDown = t % 120 < 72 },
+        new() { Name = "来剑才点左键", Press = (h, t) => { if (h.Noticed(t)) h.keys.TapLeft(t); } },
+        new() { Name = "来剑点左键，再点右键", Press = (h, t) =>
+        {
+            if (h.Noticed(t)) { h.keys.TapLeft(t); h.next = t + 45; }
+            if (t == h.next) h.keys.TapRight(t);
+        } },
+        new() { Name = "按住左键，不时点右键", Press = (h, t) => { h.keys.LeftDown = true; if (t % 180 == 150) h.keys.TapRight(t); } },
+        new() { Name = "按住左键，来剑点右键", Press = (h, t) => { h.keys.LeftDown = true; if (h.Noticed(t)) h.keys.TapRight(t); } },
+        new() { Name = "一直按住右键", Holds = true, Press = (h, t) => h.keys.RightDown = true },
+        new() { Name = "两个键乱点", Press = (h, t) =>
+        {
+            if (t < h.next) return;
+            h.next = t + h.random.Next(15, 90);
+            if (h.random.NextDouble() < .6) h.keys.TapLeft(t); else h.keys.TapRight(t);
+        } },
+        new() { Name = "点左键，来回换兵器", Fits = l => l.Weapons.Count(w => w.Technique != null) > 1, Press = (h, t) =>
+        {
+            if (t % 90 == 0) h.keys.TapLeft(t);
+            if (t % 90 == 30) h.focus = 3 - h.focus;
+        } },
+    };
+
+    readonly Way way;
     readonly Random random;
+    readonly Keys keys = new();
     readonly Queue<bool> seen = new();
-    int leftUntil, rightUntil;
-    bool left = true, right;
+    bool coming, noticed;
+    int next = -1, focus = 1;
 
-    Hands(int way, int seed) { this.way = way; random = new Random(seed); }
+    Hands(Way way, int seed) { this.way = way; random = new Random(seed); }
+
+    /// <summary>True once for each new thing that comes in, a reaction time after it could be seen.</summary>
+    bool Noticed(int t) => noticed;
 
     InputFrame Read(Arena w, int side)
     {
-        InputFrame f = AgentPilot.Read(w, side, way == 1 ? .6f : 1);
-        int t = w.Tick;
+        InputFrame f = AgentPilot.Read(w, side);
         seen.Enqueue(w.Echo[side].Valid);
-        bool noticed = seen.Count > 15 && seen.Dequeue();       // people need a quarter of a second
-        if (way == 2) f.Alt = t % 180 >= 160;
-        if (way == 3)
-        {
-            if (noticed) rightUntil = t + 18;
-            f.Alt = t < rightUntil;
-        }
-        if (way == 4)
-        {
-            if (t >= leftUntil) { left = random.NextDouble() < .65; leftUntil = t + random.Next(12, 90); }
-            if (t >= rightUntil) { right = random.NextDouble() < .3; rightUntil = t + random.Next(12, 60); }
-            f.Held = left;
-            f.Alt = right;
-        }
+        bool now = seen.Count > React && seen.Dequeue();
+        noticed = now && !coming;
+        coming = now;
+        way.Press(this, w.Tick);
+        f.Held = keys.Left(w.Tick);
+        f.Alt = keys.Right(w.Tick);
+        f.Focus = focus;
         return f;
     }
 
@@ -45,32 +90,25 @@ sealed class Hands
 
     public static void Try(string kit, List<string> foes)
     {
+        const int rounds = 6;
         Loadout mine = Load(kit);
         if (mine.Problems(Laws.Draft02).Count > 0) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
-        Loadout[] others = foes.Where(f => f != kit).Select(Load).ToArray();
-        if (others.Length == 0) throw new Stop("没有对手可打");
-        Console.WriteLine($"{Kits.Name(kit)}，每种按法 {others.Length * Rounds} 场");
+        Loadout[] others = foes.Where(f => Kits.Name(f) != Kits.Name(kit)).Select(Load).ToArray();
+        if (others.Length == 0) throw new Stop("没有可以打的对手，同名的不算");
+        int n = others.Length * rounds;
+        Console.WriteLine($"{Kits.Name(kit)}，每种按法 {n} 场，只选中 1 号兵器，点一下算按住 0.8 秒，看到来剑后 0.25 秒才按");
         double usual = 0;
-        for (int way = 0; way < Ways.Length; way++)
+        foreach (Way way in Ways.Where(w => w.Fits(mine)))
         {
-            double won = 0, dry = 0;
-            object gate = new();
-            int current = way;
-            Engine.Map(Enumerable.Range(0, others.Length * Rounds).ToArray(), i =>
-            {
-                var (score, empty) = Fight(mine, others[i / Rounds], i % Rounds, current, i);
-                lock (gate) { won += score; dry += empty; }
-                return 0;
-            });
-            won /= others.Length * Rounds;
-            dry /= others.Length * Rounds;
-            if (way == 0) usual = won;
-            string warning = way > 0 && won < usual - .15 ? "  ← 这样按会吃大亏" : "";
-            Console.WriteLine($"  {Ways[way]}：胜率 {won:P0}，灵力见底 {dry:P0}{warning}");
+            var fights = Engine.Map(Enumerable.Range(0, n).ToArray(), i => Fight(mine, others[i / rounds], i % rounds, way, i));
+            double won = fights.Average(f => f.Won), dry = fights.Average(f => f.Dry);
+            if (way == Ways[0]) usual = won;
+            string note = way != Ways[1] && won < usual - .15 ? way.Holds ? "  ← 右键是收招不出手的，这样正常；别的要改" : "  ← 这样按会吃大亏" : way == Ways[1] && won > usual - .05 ? "  ← 不按也一样，左键没起作用" : "";
+            Console.WriteLine($"  {way.Name}：胜率 {won:P0}，靠灵脉赢 {fights.Average(f => f.Vein):P0}，灵力见底 {dry:P0}{note}");
         }
     }
 
-    static (double Won, double Dry) Fight(Loadout mine, Loadout foe, int round, int way, int seed)
+    static (double Won, double Vein, double Dry) Fight(Loadout mine, Loadout foe, int round, Way way, int seed)
     {
         int seat = round & 1;
         Arena w = seat == 0 ? new Arena(Laws.Draft02, mine, foe) : new Arena(Laws.Draft02, foe, mine);
@@ -85,10 +123,11 @@ sealed class Hands
         int empty = 0;
         while (!w.Finished)
         {
-            InputFrame a = hands.Read(w, seat), b = AgentPilot.Read(w, 1 - seat, 1);
+            InputFrame a = hands.Read(w, seat), b = AgentPilot.Read(w, 1 - seat);
             w.Step(seat == 0 ? a : b, seat == 0 ? b : a);
             if (w.Qi[seat] < Laws.Draft02.Qi * .05f) empty++;
         }
-        return (w.Winner < 0 ? .5 : w.Winner == seat ? 1 : 0, (double)empty / w.Tick);
+        bool won = w.Winner == seat, vein = won && w.VeinHeld[seat] >= Laws.Draft02.VeinTicks;
+        return (won ? 1 : w.Winner < 0 ? .5 : 0, vein ? 1 : 0, (double)empty / w.Tick);
     }
 }

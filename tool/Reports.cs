@@ -75,7 +75,7 @@ static class Reports
         Console.WriteLine($"总计：{won} 胜 {lost} 负 {results.Sum(r => r.Total) - won - lost} 平");
     }
 
-    /// <summary>Tries every combination of the given numbers and ranks them by life left, own minus foe's.</summary>
+    /// <summary>Tries every combination of the given numbers and ranks them by fights won. Life left only breaks ties: a kit that wins by the vein often ends up behind on life.</summary>
     public static void Tune(string kit, List<string> knobs, List<string> foes, string hold)
     {
         if (knobs.Count == 0) throw new Stop("要写试哪些数字，例如 1.light.mind:speed=18,24,30");
@@ -107,12 +107,12 @@ static class Reports
                         File.WriteAllText(Path.Combine(copy, f), plan[k].Line.Replace(File.ReadAllText(Path.Combine(copy, f)), $"{plan[k].Name} num {all[i][k]}"));
                 var fights = foes.SelectMany(f => Engine.Duel(copy, f, HoldOption(hold))).ToList();
                 var pairs = fights.Select(f => Sides(f, name)).ToList();
-                return (Gap: Mean(pairs.Select(p => p.Me.Life - p.Foe.Life)), Won: fights.Count(f => f.Winner == name), Total: fights.Count,
+                return (Score: fights.Sum(f => f.Winner == name ? 1 : f.Winner == "" ? .5 : 0), Vein: fights.Count(f => f.Winner == name && f.End == "vein"), Gap: Mean(pairs.Select(p => p.Me.Life - p.Foe.Life)), Won: fights.Count(f => f.Winner == name), Total: fights.Count,
                         Dry: Mean(pairs.Select(p => p.Me.OutOfQi)), Seconds: Mean(fights.Select(f => f.Seconds)), Blow: Hardest(pairs.Select(p => p.Foe)), Combo: all[i]);
-            }).OrderByDescending(r => r.Gap).ToList();
-            Console.WriteLine("生命差 | 胜场 | 灵力耗尽 | 平均秒数 | 最重一击 | " + string.Join(" | ", knobs.Select(k => k.Split('=')[0])));
+            }).OrderByDescending(r => r.Score).ThenByDescending(r => r.Gap).ToList();
+            Console.WriteLine("胜场 | 其中靠灵脉 | 生命差 | 灵力耗尽 | 平均秒数 | 最重一击 | " + string.Join(" | ", knobs.Select(k => k.Split('=')[0])));
             foreach (var r in ranked.Take(12))
-                Console.WriteLine($"{Math.Round(r.Gap):+0;-0;0} | {r.Won}/{r.Total} | {r.Dry:P0} | {r.Seconds:F0} | {r.Blow:F0} | {string.Join(" | ", r.Combo)}");
+                Console.WriteLine($"{r.Won}/{r.Total} | {r.Vein} | {Math.Round(r.Gap):+0;-0;0} | {r.Dry:P0} | {r.Seconds:F0} | {r.Blow:F0} | {string.Join(" | ", r.Combo)}");
             Console.WriteLine("没有改动文件。挑一组写回去，再用 trace 确认打法还是原来的想法。");
         }
         finally { Directory.Delete(bench, true); }

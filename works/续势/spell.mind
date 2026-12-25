@@ -1,0 +1,11 @@
+mindsea/2
+# 直追对手，撞上就炸，打乱步法
+# 施法：灵团直追对手，撞上就炸
+speed num 16
+line unit foe
+rush scale line speed
+fly add rush drift
+error sub fly vel
+gain num 8
+force scale error gain
+push force

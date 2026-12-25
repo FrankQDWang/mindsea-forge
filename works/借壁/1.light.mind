@@ -9,29 +9,29 @@ between sub foe home
 left dot foe between
 past lt left nil
 closing dot vel foe
-swift num 50
-coming lt swift closing
+speed num 24
+coming lt speed closing
 back both past coming
-hunt either back alt
 # 一旦开始回刺，就追到碰到为止
+some num 0.25
+rich lt some qi
+early both alt rich
 touch num 1.1
+hunt either back early
 mark len r0
 still lt touch mark
 go either hunt still
 flag select go foe zero
 save0 flag
-speed num 24
 toward unit foe
 rush scale toward speed
 stab add rush drift
 # 从对手头顶掠过去，一直飞到撞墙
-high scale up touch
-lane add foe high
+lane add foe up
 line unit lane
 shoot scale line speed
-seat add home high
-near scale seat touch
-rest add near pilot
+seat add home up
+rest add seat pilot
 press either held coming
 near_side select press shoot rest
 fly select past vel near_side
