@@ -16,7 +16,7 @@ speed num 21
 rush scale toward speed
 cut add rush drift
 # 到了侧翼、灵力够才出手，碰到为止
-touch num 1.3
+touch num 0.7
 away len perch
 arrived lt away three
 half num 0.4
