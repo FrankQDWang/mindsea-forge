@@ -136,8 +136,8 @@ static class Kits
             if (IsWeapon(f))
             {
                 if (!code.Contains("held") && !code.Contains("alt") && Has("自动")) continue;       // a weapon that guards by itself, and says so
-                if (!code.Contains("held")) yield return $"{name}：没有用到 held，玩家按不按左键都一样。故意这样的话写一行“# 自动：…”";
-                else foreach (string l in new[] { "左键", "松开" }) if (!Has(l)) yield return $"{name}：缺少一行“# {l}：…”，告诉玩家会发生什么";
+                if (!code.Contains("held") && !Has("自动")) yield return $"{name}：没有用到 held，玩家按不按左键都一样。故意这样的话写一行“# 自动：…”";
+                else if (code.Contains("held")) foreach (string l in new[] { "左键", "松开" }) if (!Has(l)) yield return $"{name}：缺少一行“# {l}：…”，告诉玩家会发生什么";
                 bool byBody = Scripts(kit).Any(s => !IsWeapon(s) && File.ReadAllLines(s).Any(l => l.Split('#')[0].Split(' ').Contains("alt")));     // the right key may move the person instead
                 if (!code.Contains("alt") && byBody && !Has("右键")) continue;
                 if (!code.Contains("alt")) yield return Has("右键") ? $"{name}：写了右键的说明，但没有用到 alt" : $"{name}：没有右键变招。用 alt 加一个，见手册“右键变招”";
@@ -146,7 +146,8 @@ static class Kits
             else
             {
                 string label = name == "body.mind" ? "移动" : name == "spell.mind" ? "施法" : "自动";
-                if (!Has(label)) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
+                bool byKey = label == "自动" && new[] { ("held", "左键"), ("alt", "右键") }.Any(k => code.Contains(k.Item1) && Has(k.Item2));
+                if (!Has(label) && !byKey) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
                 foreach (var (word, key) in new[] { ("held", "左键"), ("alt", "右键") })
                     if (code.Contains(word) && !Has(key)) yield return $"{name}：用到了 {word}，却缺少一行“# {key}：…”，玩家不知道按键还会影响它";
                 if (name == "body.mind" && !code.Contains("stick")) yield return $"{name}：没有用到 stick，玩家的移动键会失效";

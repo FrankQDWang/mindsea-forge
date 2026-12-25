@@ -1,0 +1,32 @@
+mindsea/3
+# 快剑眼看要打中你时，向侧面闪开
+# 自动：眼看要被打中时向侧面闪开
+# 预计最近距离过大，或相对速度低，则留符。
+speed len relative
+bound num 9
+hard lt bound speed
+line unit relative
+along dot offset line
+projection scale line along
+error sub offset projection
+distance len error
+skin num 0.9
+reach plus skin radius
+near lt distance reach
+danger both hard near
+# 向来袭轨迹外侧闪。近乎正中时倾向逆转原来横移。
+normal cross up relative
+side unit normal
+miss dot side offset
+move dot side pilot
+weight num 0.072
+bias mul move weight
+score plus miss bias
+nil num 0
+left lt score nil
+power num 8
+jump scale side power
+back sub zero jump
+evade select left jump back
+when danger
+push evade

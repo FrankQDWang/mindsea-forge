@@ -1,0 +1,24 @@
+mindsea/2
+# 听你指挥，来剑时往旁边闪
+# 移动：听方向键，来剑时自己往旁边闪
+# 按采样年龄外推，已经擦过则归还方向。
+run scale relative age
+now add offset run
+closing dot now relative
+nil num 0
+danger lt closing nil
+normal cross up relative
+side unit normal
+miss dot side offset
+move dot side pilot
+weight num 0.072
+bias mul move weight
+score plus miss bias
+left lt score nil
+back sub zero side
+evade select left side back
+share num 0.22
+trim scale stick share
+slip add evade trim
+action select danger slip stick
+push action

@@ -1,0 +1,38 @@
+mindsea/2
+# 石头冲过去砸，撞完退开，灵力够了再冲
+# 自动：石头自己冲、自己退，不用按左键
+# 松开：灵力不够时先跟着对手，等够了再冲
+# 右键：按住，石头不等灵力回来就再冲
+u unit foe
+r len foe
+v sub vel drift
+c dot v u
+axis scale u c
+lat sub axis v
+a num 0.8
+b num 6
+slow lt c a
+prev dot r0 u
+old lt prev a
+load either old slow
+inside lt r b
+x num 0.28
+rich lt x qi
+ready either alt rich
+cool not ready
+wait either inside cool
+back both load wait
+rev num -7
+reverse scale u rev
+wind select inside reverse zero
+attack num 21
+going scale u attack
+target select back wind going
+dv sub target axis
+kg num 90
+ka num 14
+side scale lat kg
+front scale dv ka
+force add front side
+save0 target
+push force

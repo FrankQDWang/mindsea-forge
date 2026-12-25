@@ -16,6 +16,8 @@ static class Program
         forge keys <名字>                       玩家按每个键会发生什么
         forge card <名字> [--find] [--vs 对手…]       核对操作卡 card.txt：卡上说的时机、动作、代价是不是真的
                                                 --find 先找找哪种临场判断有用
+        forge exam <名字> [--practice]          体检：底子强不强，值不值得练，会不会被一直按着或固定节奏代替
+                                                --practice 按 play.txt 里写的打法和陪练打，看输在哪，改了再练
         forge try <名字> [--vs 对手…] [--hold 0.6] [--right]
                                                 和陪练各打 6 场，看每个部件起了什么作用
                                                 --hold 0.6 表示只在六成时间里按住左键，模拟真人；--hold 0 看一直松手会怎样
@@ -61,7 +63,7 @@ static class Program
         {
             if (!args[i].StartsWith("--")) { words.Add(args[i]); continue; }
             string key = args[i];
-            if (key is "--right" or "--find" or "--hands") { options[key] = null; continue; }
+            if (key is "--right" or "--find" or "--practice" or "--hands") { options[key] = null; continue; }
             if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every" or "--to" or "--level")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
             options[key] = new List<string>();
             // --vs takes every following name, the others take one number.
@@ -81,7 +83,7 @@ static class Program
         if (verb == "play") { Play.Run().GetAwaiter().GetResult(); return 0; }
         if (verb == "list") { Kits.List(); return 0; }
         if (verb == "review") { Reports.Review(words.ElementAtOrDefault(1), Number("--start", 0), Number("--end", 600), Number("--every", 1)); return 0; }
-        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "card" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
+        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "card" or "exam" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
         if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
 
         string kit = Kits.Find(words[1]);
@@ -109,6 +111,8 @@ static class Program
             case "card" when options.ContainsKey("--find"): Card.Search(kit, foes); break;
             case "card": return Card.Show(kit, foes, named == null) ? 0 : 1;
             case "keys": Kits.PrintKeys(kit); break;
+            case "exam" when options.ContainsKey("--practice"): Card.Practice(kit, foes); break;
+            case "exam": Card.Exam(kit, foes); break;
             case "hands": Hands.Try(kit, foes); break;
             case "tune": Reports.Tune(kit, words.Skip(2).ToList(), foes, Hold(), options.ContainsKey("--hands")); break;
             case "publish": Kits.Publish(kit); break;

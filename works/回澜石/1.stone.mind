@@ -1,0 +1,38 @@
+mindsea/2
+# 石头追着对手砸，撞完斜着退开再来
+# 自动：石头自己追、自己退，不用按左键
+# 松开：石头省着灵力追，慢一些
+# 右键：按住，石头全力追，灵力掉得快
+p select visible foe vein
+n unit p
+w sub vel drift
+c dot w n
+cn scale n c
+lat sub w cn
+k num 3
+g scale lat k
+dist len p
+z num 0
+close num 3.5
+advance lt z c
+weak not advance
+near lt dist close
+back both weak near
+speed num 26
+target scale n speed
+side cross target up
+rev sub side target
+goal select back rev target
+err sub goal w
+direct sub err g
+d unit direct
+forward dot d vel
+brake lt forward z
+full either brake alt
+high num 150
+f scale d high
+drain plus forward k
+slow ratio high drain
+fslow scale d slow
+out select full f fslow
+push out

@@ -12,7 +12,7 @@ using V = System.Numerics.Vector3;
 /// card.txt: what a person can decide with this loadout, in plain words, and one line that lets the forge check it.
 /// The check finds the moments the card speaks of, plays on from each with and without the key, and compares.
 /// </summary>
-static class Card
+static partial class Card
 {
     public const string FileName = "card.txt";
     static readonly string[] Words = { "平时", "选择", "时机", "错过" };
@@ -69,6 +69,10 @@ static class Card
         ["我剑出手"] = b => b.Striking[b.Blade],
         ["我剑没出手"] = b => !b.Striking[b.Blade],
         ["血比对手多"] = b => b.W.HP[b.Side] > b.W.HP[1 - b.Side] + 5,
+        ["左键按着"] = b => b.LeftWanted,
+        ["左键松着"] = b => !b.LeftWanted,
+        ["右键按着"] = b => b.RightWanted,
+        ["右键松着"] = b => !b.RightWanted,
         ["血比对手少"] = b => b.W.HP[b.Side] < b.W.HP[1 - b.Side] - 5,
     };
 
@@ -169,6 +173,26 @@ static class Card
                 }
             (f.Held, f.Alt, f.Focus) = (left, right, 1);
             InputFrame g = AgentPilot.Read(W, 1 - Side);
+            W.Step(Side == 0 ? f : g, Side == 0 ? g : f);
+            Watch();
+        }
+
+        // What the person means to press, for conditions that remember it.
+        public bool LeftWanted, RightWanted;
+
+        /// <summary>One step with the keys as the weapon hears them. No name of a way to go leaves the body to its technique.</summary>
+        public void Drive(bool l, bool r, string go)
+        {
+            InputFrame f = AgentPilot.Read(W, Side), g = AgentPilot.Read(W, 1 - Side);
+            V to = W.B[1 - Side].P - W.B[Side].P;
+            switch (go)
+            {
+                case "后退": f.Move = Flat(-to); break;
+                case "上前": f.Move = Flat(to); break;
+                case "去灵脉": f.Move = Flat(W.Laws.Vein - W.B[Side].P); break;
+                case "横移": f.Move = Aside(W, Side); break;
+            }
+            (f.Held, f.Alt, f.Focus) = (l, r, 1);
             W.Step(Side == 0 ? f : g, Side == 0 ? g : f);
             Watch();
         }
@@ -454,10 +478,15 @@ static class Card
         string file = Path.Combine(kit, FileName);
         if (!File.Exists(file)) { yield return $"缺少 {FileName}：告诉玩家平时怎么打、能改变哪一个选择、什么时候做、错过会怎样。写法见手册“操作卡”"; yield break; }
         var card = Read(file);
-        bool none = card.TryGetValue("选择", out string choice) && choice.StartsWith("没有");
+        bool open = card.ContainsKey(Open), none = open || card.TryGetValue("选择", out string choice) && choice.StartsWith("没有");
         foreach (string w in none ? new[] { "平时", "选择" } : Words)
             if (!card.TryGetValue(w, out string text)) yield return $"{FileName}：缺少“{w}：…”这一行";
             else if (text.Length > 20) yield return $"{FileName}：“{w}”有 {text.Length} 个字，最好不超过 20 个";
+        if (open)
+        {
+            if (!card.ContainsKey("实测") || !card.TryGetValue("印记", out string mark) || mark != Seal(kit, Open)) yield return $"{FileName}：还没体检，或体检后改过招式、换过规则。运行 forge exam {Kits.Name(kit)}";
+            yield break;
+        }
         if (!none && !card.ContainsKey("核对")) { yield return $"{FileName}：缺少“核对：…”这一行，没法知道卡上说的是不是真的"; yield break; }
         if (!card.ContainsKey("实测") || !card.TryGetValue("印记", out string seal) || seal != Seal(kit, card.GetValueOrDefault("核对", "没有")))
             yield return $"{FileName}：还没核对，或核对后改过招式、换过规则。运行 forge card {Kits.Name(kit)}";
@@ -473,6 +502,11 @@ static class Card
         if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
         var card = Read(file);
         foreach (string w in Words) if (card.TryGetValue(w, out string text)) Console.WriteLine($"{w}：{text}");
+        if (card.ContainsKey(Open))
+        {
+            Console.WriteLine($"这张卡只说每个键的效果，时机留给玩家自己找，所以没有可核对的。练起来值不值，用 forge exam {Kits.Name(kit)} 看");
+            return true;
+        }
         string line, detail;
         bool strong = card.TryGetValue("对手", out string rivals);
         if (strong && rivals != Kits.StrongName) throw new Stop($"{FileName} 的“对手”只能写 {Kits.StrongName}，和平常的陪练打就不写这一行");
@@ -559,11 +593,20 @@ static class Card
         Console.WriteLine($"\n实测：{line}\n详情：{detail}");
         if (write)
         {
-            var kept = File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|详情|印记)[：:]")).Select(l => l.TrimEnd()).ToList();
-            while (kept.Count > 0 && kept[^1] == "") kept.RemoveAt(kept.Count - 1);
-            File.WriteAllText(file, string.Join("\n", kept.Append("实测：" + line).Append("详情：" + detail).Append("印记：" + Seal(kit, claim))) + "\n");
+            Record(kit, line, detail, claim);
             Console.WriteLine($"已写进 {FileName}，游戏会把它给玩家看");
         }
         return true;
+    }
+
+    /// <summary>A card with this line says what the keys do and leaves it to the person to find out when.</summary>
+    const string Open = "摸索";
+
+    static void Record(string kit, string line, string detail, string claim)
+    {
+        string file = Path.Combine(kit, FileName);
+        var kept = File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|详情|印记)[：:]")).Select(l => l.TrimEnd()).ToList();
+        while (kept.Count > 0 && kept[^1] == "") kept.RemoveAt(kept.Count - 1);
+        File.WriteAllText(file, string.Join("\n", kept.Append("实测：" + line).Append("详情：" + detail).Append("印记：" + Seal(kit, claim))) + "\n");
     }
 }

@@ -1,0 +1,17 @@
+mindsea/3
+# 石头快撞上对手时，再猛推一把
+# 自动：石头快撞上时再推一把
+u unit foe
+v sub vel drift
+w dot v u
+dist len foe
+x num 2.3
+near lt dist x
+s num 11
+fast lt s w
+fire both near fast
+speed plus s w
+target scale u speed
+delta sub target v
+when fire
+push delta

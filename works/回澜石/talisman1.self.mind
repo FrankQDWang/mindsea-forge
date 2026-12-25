@@ -1,0 +1,24 @@
+mindsea/3
+# 快剑眼看要打中你时，向侧面闪开
+# 自动：眼看要被打中时向侧面闪开
+d cross relative up
+n unit d
+r dot offset n
+z num 0
+positive lt z r
+t sub zero n
+e select positive t n
+eight num 8
+dv scale e eight
+axis unit relative
+sep cross axis offset
+miss len sep
+bound num 0.8
+width plus radius bound
+risk lt miss width
+s len relative
+limit num 11
+fast lt limit s
+fire both risk fast
+when fire
+push dv

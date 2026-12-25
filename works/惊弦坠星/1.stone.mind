@@ -1,0 +1,41 @@
+mindsea/2
+# 石头追着对手砸，推不推由你
+# 自动：石头自己对准对手，不用按左键
+# 松开：石头一直往前推，追着对手砸
+# 右键：按住，石头不再往前推，顺势滑行
+# 预判到控距边界的余量。越线或失锁时先往瞄准线中段收。
+look num 0.355
+run scale vel look
+next sub home run
+reach len next
+limit num 23.3
+safe lt reach limit
+live both visible safe
+mid num 10
+lead scale aim mid
+anchor add home lead
+line select live foe anchor
+# 取目标与石的速度差。横向误差独立修正。
+axis unit line
+gap sub drift vel
+away dot gap axis
+radial scale axis away
+skid sub gap radial
+grip num 67
+steer scale skid grip
+# 推进随灵力收敛。反向飞离时优先折返。
+speed num 23
+lack plus speed away
+gain num 6
+floor num 0.045
+bank plus floor qi
+nil num 0
+lost lt nil away
+drive scale axis lack
+soft scale drive bank
+motor select lost drive soft
+coast both live alt
+engaged select coast zero motor
+thrust scale engaged gain
+force add steer thrust
+push force

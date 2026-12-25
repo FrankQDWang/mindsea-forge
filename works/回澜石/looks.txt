@@ -1,0 +1,3 @@
+1 飞石
+talisman1 风
+talisman2 火

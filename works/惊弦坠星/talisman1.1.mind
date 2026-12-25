@@ -1,0 +1,18 @@
+mindsea/3
+# 按下右键的一刻，石头猛冲一次
+# 右键：按下的一刻，石头猛冲，一场三次
+# 只取按下沿，按住不连发。
+key select alt up zero
+change sub key r0
+edge dot change up
+half num 0.5
+press lt half edge
+fire both press visible
+line unit foe
+speed num 28
+rush scale line speed
+goal add drift rush
+boost sub goal vel
+save0 key
+when fire
+push boost

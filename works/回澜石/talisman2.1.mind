@@ -1,0 +1,22 @@
+mindsea/3
+# 石头快撞上对手时，再猛推一把
+# 自动：石头快撞上时再推一把
+u unit foe
+w sub vel drift
+c dot u w
+v num 8
+ready lt v c
+d len foe
+range num 3
+near lt d range
+go both ready near
+rad scale u c
+err sub rad w
+boost num 11
+v1 scale u boost
+cmd add v1 err
+m len err
+clean lt m v
+attack both go clean
+when attack
+push cmd

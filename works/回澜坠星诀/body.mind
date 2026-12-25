@@ -1,0 +1,23 @@
+mindsea/2
+# 听你指挥，快剑来时顺势往旁边让
+# 移动：听方向键，快剑来时自己往旁边让
+# 右键：按住，人只听方向键，不自己让
+side cross relative up
+perp unit side
+b dot offset perp
+v dot pilot perp
+k num 0.05
+f mul v k
+m plus b f
+n num 0
+left lt m n
+q sub zero perp
+dodge select left perp q
+s len relative
+lim num 8
+fast lt lim s
+boost add dodge dodge
+shift add stick boost
+out select fast shift stick
+choice select alt stick out
+push choice

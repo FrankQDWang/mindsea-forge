@@ -1,0 +1,30 @@
+mindsea/3
+# 快剑眼看要打中你时，向侧面闪开
+# 自动：眼看要被打中时向侧面闪开
+dir unit relative
+side cross relative up
+perp unit side
+b dot offset perp
+v dot pilot perp
+k num 0.065
+f mul v k
+m plus b f
+n num 0
+left lt m n
+a num 8
+p scale perp a
+q sub zero p
+dodge select left p q
+w dot offset dir
+r scale dir w
+t sub offset r
+miss len t
+g num 1.25
+ok lt miss g
+s len relative
+lim num 12
+fast lt lim s
+fresh both incoming fast
+go both fresh ok
+when go
+push dodge
