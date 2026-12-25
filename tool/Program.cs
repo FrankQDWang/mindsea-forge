@@ -18,6 +18,7 @@ static class Program
                                                 和陪练各打 6 场，看每个部件起了什么作用
                                                 --hold 0.6 表示只在六成时间里按住左键，模拟真人；--hold 0 看一直松手会怎样
                                                 --right 表示不按左键，改按右键，用来看变招
+        forge hands <名字> [--vs 对手…]         像真人那样按键：时按时松、点右键、来剑才按、乱按，看哪种按法会吃亏
         forge trace <名字> [--vs 对手] [--start 秒] [--end 秒] [--every 秒] [--hold 0] [--right]
                                                 逐段看一场里每件东西在哪、多快
         forge tune <名字> 文件:数字名=数,数… [--vs 对手…] [--hold 0.6]
@@ -72,7 +73,7 @@ static class Program
         if (verb == "play") { Play.Run().GetAwaiter().GetResult(); return 0; }
         if (verb == "list") { Kits.List(); return 0; }
         if (verb == "review") { Reports.Review(words.ElementAtOrDefault(1), Number("--start", 0), Number("--end", 600), Number("--every", 1)); return 0; }
-        if (verb is not ("check" or "keys" or "try" or "trace" or "tune" or "publish")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
+        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "publish")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
         if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
 
         string kit = Kits.Find(words[1]);
@@ -88,6 +89,7 @@ static class Program
         {
             case "check": return Kits.Check(kit) ? 0 : 1;
             case "keys": Kits.PrintKeys(kit); break;
+            case "hands": Hands.Try(kit, foes); break;
             case "tune": Reports.Tune(kit, words.Skip(2).ToList(), foes, Hold()); break;
             case "publish": Kits.Publish(kit); break;
             default: if (right) Kits.PressingRight(kit, Fly); else Fly(kit); break;

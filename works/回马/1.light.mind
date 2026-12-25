@@ -19,11 +19,12 @@ stab add rush drift
 # 到了身后、灵力够才刺，碰到为止。r0 记着出剑时离对手多远，收剑时是零
 away len perch
 arrived lt away pace
-half num 0.35
+half num 0.2
 rich lt half qi
 set both arrived rich
 ready both set held
-now either ready alt
+early both alt rich
+now either ready early
 touch num 1.2
 mark len r0
 still lt touch mark

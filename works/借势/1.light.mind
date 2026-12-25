@@ -2,14 +2,12 @@ mindsea/2
 # 守在身前迎撞来剑，再反击
 # 左键：来过剑就反击，碰到为止
 # 松开：守在身前，来剑就撞开
-# 右键：不等来剑，主动出击
+# 右键：点一下，不等来剑主动刺
 between sub foe home
 line unit between
 touch num 1.7
-front scale line touch
-spot add home front
-near scale spot touch
-rest add near pilot
+spot add home line
+rest add spot pilot
 # 来剑现在在哪：上次感知的位置加上这段时间飞过的路
 moved scale relative age
 seen add offset moved
@@ -29,11 +27,15 @@ cut add rush drift
 # r0 记着出剑时离对手多远，收剑时是零
 mark len r0
 still lt touch mark
-stir either incoming alt
+# 主动出击要留有一半灵力，不然一直按着会耗光
+half num 0.5
+rich lt half qi
+early both alt rich
+stir either incoming early
 go either stir still
 flag select go foe zero
 save0 flag
-urge either held alt
+urge either held early
 ready both urge still
 fly select ready cut rest
 want select fend block fly

@@ -19,23 +19,20 @@ cut add rush drift
 # 到了侧翼、灵力够才出手，碰到为止。r0 记着出剑时离对手多远，收剑时是零
 away len perch
 arrived lt away three
-half num 0.4
+half num 0.2
 rich lt half qi
 set both arrived rich
 ready both set held
 touch num 0.8
+early both alt rich
+now either ready early
 mark len r0
 still lt touch mark
-go either ready still
+go either now still
 flag select go foe zero
 save0 flag
 fly select go cut rise
-# 护身：停在自己人身旁一米
-post add home side
-back scale post three
-rest add back pilot
-hunt select visible fly rest
-want select alt rest hunt
+want select visible fly pilot
 error sub want vel
 force scale error speed
 push force
