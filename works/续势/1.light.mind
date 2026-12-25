@@ -21,7 +21,9 @@ dash scale threat speed
 meet add dash relative
 block add meet pilot
 toward unit foe
-rush scale toward speed
+# 追比挡快得多，这样按左键才值得
+fierce num 24
+rush scale toward fierce
 cut add rush drift
 # 按着左键时来了剑，才准追。追到碰着对手为止，松手也不停
 # r0 记着追击时离对手多远，没在追时是零

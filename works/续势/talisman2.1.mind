@@ -1,9 +1,15 @@
 mindsea/3
-# 来剑逼近时，猛推飞剑去撞开它
-# 自动：来剑近身时猛推飞剑去撞
-seen add home offset
-line unit seen
-power num 12
-shove scale line power
-when incoming
-push shove
+# 剑追近对手时，再猛推一把
+# 自动：剑追近对手时猛推一把
+range len foe
+reach num 5
+close lt range reach
+speed dot foe vel
+swift num 30
+going lt swift speed
+set both close going
+line unit foe
+power num 11
+leap scale line power
+when set
+push leap
