@@ -13,6 +13,7 @@ using V = System.Numerics.Vector3;
 static class Touch
 {
     const int Window = 60, Moments = 6, First = 90, Between = 110;      // ticks
+    const int Nobody = 3;                                               // selects no weapon, so none hears the keys
     const float Apart = .5f;                                            // m, less than this nobody sees
 
     /// <summary>Shares of the moments, except the hits per minute.</summary>
@@ -52,15 +53,18 @@ static class Touch
             int focus = slot + 1;
             var rows = Engine.Map(spots, s =>
             {
-                Seen Go(Key before, Key after) => Play(mine, s.foe, focus, before, after, s.at);
-                Seen idle = Go(Key.None, Key.None), kept = Go(Key.Left, Key.Left);
-                return (idle, kept, press: Go(Key.None, Key.Left), release: Go(Key.Left, Key.None), right: Go(Key.None, Key.Right), over: Go(Key.Left, Key.Left | Key.Right));
+                // The body and the spell hear the keys as well. To see what the weapon itself does with a key, the key
+                // stays down in both runs and only one of them has the weapon selected.
+                Seen Go(Key down, bool before, bool after) => Play(mine, s.foe, focus, down, down, before, after, s.at);
+                Seen idle = Go(Key.Left, false, false), kept = Go(Key.Left, true, true), still = Go(Key.Right, false, false);
+                return (idle, kept, still, press: Go(Key.Left, false, true), release: Go(Key.Left, true, false), right: Go(Key.Right, false, true),
+                        over: Play(mine, s.foe, focus, Key.Left, Key.Left | Key.Right, true, true, s.at));
             }).Where(r => r.idle.Path != null && r.kept.Path != null).ToArray();
             if (rows.Length == 0) continue;
-            double Share(IEnumerable<(Seen, Seen)> pairs) => pairs.Average(p => Differ(p.Item1, p.Item2) ? 1.0 : 0);
+            double Share(IEnumerable<(Seen, Seen)> pairs) => pairs.Select(p => Differ(p.Item1, p.Item2) ? 1.0 : 0).DefaultIfEmpty().Average();
             weapon.Press = Share(rows.Select(r => (r.idle, r.press)));
             weapon.Release = Share(rows.Select(r => (r.kept, r.release)));
-            weapon.Right = Share(rows.Select(r => (r.idle, r.right)));
+            weapon.Right = Share(rows.Where(r => r.still.Path != null).Select(r => (r.still, r.right)));
             weapon.RightOnLeft = Share(rows.Select(r => (r.kept, r.over)));
             var strikes = rows.Where(r => r.kept.Striking).ToArray();
             weapon.Strikes = strikes.Length;
@@ -88,7 +92,7 @@ static class Touch
         return w;
     }
 
-    static Seen Play(Loadout mine, Loadout foe, int focus, Key before, Key after, int at)
+    static Seen Play(Loadout mine, Loadout foe, int focus, Key before, Key after, bool heardBefore, bool heardAfter, int at)
     {
         Arena w = Start(mine, foe);
         int blade = 2 * focus, hits = 0;
@@ -105,7 +109,7 @@ static class Touch
             Key now = w.Tick < at ? before : after;
             f.Held = (now & Key.Left) != 0;
             f.Alt = (now & Key.Right) != 0;
-            f.Focus = focus;
+            f.Focus = (w.Tick < at ? heardBefore : heardAfter) ? focus : Nobody;
             bool late = w.Tick >= at;
             w.Step(f, AgentPilot.Read(w, 1));
             for (int i = 0; i < w.ImpactCount; i++)
