@@ -1,5 +1,5 @@
 mindsea/2
-# 重剑当盾：哪边来剑就挡哪边
+# 轻剑当盾：哪边来剑就挡哪边
 # 自动：自动护身，平时守在准星方向
 threat select incoming offset aim
 line unit threat

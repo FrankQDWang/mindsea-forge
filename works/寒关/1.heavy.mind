@@ -1,0 +1,38 @@
+mindsea/2
+# 重剑拉开距离，再笔直撞过去，擦过对手接着飞远
+# 左键：重剑离远了、灵力够，就撞过去，按住接着撞
+# 松开：撞完这一下，留在外面等着
+# 在对手看来是笔直冲过去，横着偏的速度全部改掉
+toward unit foe
+rel sub vel drift
+pace dot rel toward
+ahead scale toward pace
+stray sub ahead rel
+steer num 88
+fix scale stray steer
+speed num 26
+going_at dot vel toward
+short minus speed going_at
+gain num 8
+part mul short gain
+thrust scale toward part
+sum add thrust fix
+# 离得够远、灵力够才起步，冲过头就停手。r0 记着正在冲
+dist len foe
+gap num 12
+away lt gap dist
+low num 0.37
+rich lt low qi
+ready both away rich
+set both ready held
+mark len r0
+half num 0.46
+was lt half mark
+closing lt half pace
+still both was closing
+go either set still
+flag select go up zero
+save0 flag
+# 冲过头不用力，由它滑远，好起下一趟
+drive select go sum zero
+push drive

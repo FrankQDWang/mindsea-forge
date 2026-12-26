@@ -1,14 +1,17 @@
 mindsea/3
-# 重剑离对手三米以内且正在逼近时，朝对手猛推
-range len foe
-near num 3
-close lt range near
-line unit foe
-closing dot vel line
-fast num 12
-quick lt fast closing
+# 重剑快砸中时，再猛推一把
+# 自动：重剑贴近对手、又冲得够快时触发
+dist len foe
+near num 2.76
+close lt dist near
+dir unit foe
+rel sub vel drift
+speed dot rel dir
+fast num 7.38
+quick lt fast speed
 ready both close quick
-power num 15
-dash scale line power
+top num 37.8
+rush scale dir top
+jump sub rush rel
 when ready
-push dash
+push jump

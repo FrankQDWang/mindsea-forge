@@ -2,7 +2,6 @@ mindsea/2
 # 举剑过顶，蓄满再劈
 # 左键：重剑举到位，就劈向对手的去路
 # 松开：这一下劈完，再举到头顶
-# 右键：按住当手动盾，重剑挡在准星方向
 lift num 6
 high scale up lift
 perch add home high
@@ -30,12 +29,7 @@ lead add foe ahead
 aimed unit lead
 rush scale aimed speed
 want select go rush rest
-# 右键按着：剑紧贴着人，挡在准星方向
-post add home aim
-dash scale post speed
-guard add dash pilot
-wish select alt guard want
-error sub wish vel
+error sub want vel
 gain num 25.6
 force scale error gain
 push force

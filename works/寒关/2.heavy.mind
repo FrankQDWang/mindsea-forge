@@ -1,0 +1,16 @@
+mindsea/2
+# 另一把重剑横在身前，替你挡正面来的剑
+# 自动：一直守在准星方向，不用管它
+reach num 1.5
+front scale aim reach
+drop num 0.38
+low scale up drop
+over sub front low
+post add home over
+ease num 1.5
+back scale post ease
+want add back pilot
+error sub want vel
+gain num 15
+force scale error gain
+push force

@@ -2,37 +2,35 @@ mindsea/2
 # 重剑慢慢升到头顶，再猛地砸下来
 # 左键：重剑升到对手头顶，升够了就砸
 # 松开：砸完这一下，再慢慢升回头顶等着
-# 右键：重剑不等升高就砸，更费灵力
-# 慢慢升向对手头顶七米处，不跟着对手跑：太快了转不过弯
-lift num 7
+# 慢慢升向对手头顶十米处，不跟着对手跑：太快了转不过弯
+lift num 10
 high scale up lift
 perch add foe high
 two num 0.5
 rise scale perch two
 # 砸：在对手看来是笔直冲过去
 toward unit foe
-speed num 17
+speed num 22.7
 rush scale toward speed
 slam add rush drift
-# 高出三米半就开始砸，碰到为止。r0 记着出剑时离对手多远，收剑时是零
+# 高出六米就开始砸，碰到为止。r0 记着出剑时离对手多远，收剑时是零
 height dot foe up
-enough num -3.5
+enough num -6
 high_up lt height enough
 ready both high_up held
-touch num 1.35
-now either ready alt
+touch num 0.68
 mark len r0
 still lt touch mark
-go either now still
+go either ready still
 flag select go foe zero
 save0 flag
 aimed select go slam rise
 want select visible aimed pilot
 error sub want vel
-gain num 65
+gain num 61
 # 出击时少推前面，多改横向，对得准
 along dot error toward
-less num 0.67
+less num 0.9
 part mul along less
 ahead scale toward part
 steady sub error ahead

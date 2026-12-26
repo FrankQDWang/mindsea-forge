@@ -1,0 +1,19 @@
+mindsea/2
+# 人听你的；松手慢慢挪向灵脉，剑飞到身边就往旁边让一步
+# 移动：听方向键，松手时慢慢挪向灵脉，来剑近身会让一步
+across cross up vein
+circle unit across
+dist len vein
+keep num 2
+gap minus dist keep
+toward unit vein
+pull scale toward gap
+roam add circle pull
+size len stick
+some num 0.1
+idle lt size some
+part num 0.1
+slow scale roam part
+walk select idle slow stick
+go sub walk offset
+push go

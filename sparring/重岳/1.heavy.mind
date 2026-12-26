@@ -1,39 +1,42 @@
 mindsea/2
-# 不回身边，就在对手面前一锤接一锤
-# 左键：连续重锤，灵力低了先收
-# 松开：停在头顶等着
-# 右键：收剑挡在准星方向
-speed num 16.38
-range len foe
+# 重剑退开攒够了灵力，再笔直撞过去
+# 左键：重剑离远了、灵力够，就笔直撞过去
+# 松开：这一下撞完，就顺着滑出去等着
+# 横着的偏差狠狠改，往前的力慢慢加：力气先用来对准
 toward unit foe
-rush scale toward speed
-cut add rush drift
-# 砸到以后只退开几米，马上再砸
-kick num -1.66
-recoil scale toward kick
-pull add recoil drift
-touch num 0.8
-hit lt range touch
-room num 4.5
-inside lt range room
-low num 0.12
+rel sub vel drift
+pace dot rel toward
+ahead scale toward pace
+stray sub ahead rel
+steer num 60
+fix scale stray steer
+speed num 29
+short minus speed pace
+gain num 3
+part mul short gain
+thrust scale toward part
+sum add thrust fix
+# 离得够远、灵力够才出发，撞到为止
+dist len foe
+gap num 4
+away lt gap dist
+low num 0.2
+rich lt low qi
+ready both away rich
+set both ready held
 mark len r0
-was lt low mark
-still both inside was
-backing either hit still
-flag select backing up zero
-save0 flag
-fly select backing pull cut
-post select alt aim up
-spot add home post
-ease num 2.17
-back scale spot ease
-rest add back pilot
-spent lt qi low
-idle not held
-calm either idle alt
-halt either spent calm
-want select halt rest fly
-error sub want vel
-force scale error speed
-push force
+touch num 0.95
+still lt touch mark
+flag select still foe zero
+begin select set foe flag
+save0 begin
+go either set still
+# 撞完不刹车，顺着滑出去，正好拉开距离，也省灵力
+# 离人太远会失控，快到时往回拉
+reach len home
+leash num 17
+gone lt leash reach
+pull scale home gain
+back select gone pull zero
+drive select go sum back
+push drive

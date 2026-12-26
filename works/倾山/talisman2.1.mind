@@ -1,15 +1,17 @@
 mindsea/3
-# 重剑从高处砸落时，再往下压一把
-# 自动：重剑砸落时再压一把
-height dot foe up
-enough num -6.2
-above lt height enough
-sink dot vel up
-fast num -5
-falling lt sink fast
-ready both above falling
-power num 6
-line unit foe
-press scale line power
+# 重剑快砸中时，再猛推一把
+# 自动：重剑贴近对手、又冲得够快时触发
+dist len foe
+near num 1.55
+close lt dist near
+dir unit foe
+rel sub vel drift
+speed dot rel dir
+fast num 7
+quick lt fast speed
+ready both close quick
+top num 42
+rush scale dir top
+jump sub rush rel
 when ready
-push press
+push jump

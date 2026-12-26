@@ -35,14 +35,14 @@ jobs:
           Expand-Archive mindsea-forge-windows.zip kit
           cd kit
           $ErrorActionPreference = "Stop"
-          foreach ($c in "list", "check 回马", "keys 寒潭", "keys 灵犀", "check 落星", "check 照壁", "keys 回马", "card 回马", "try 回马", "trace 坠岳 --right --end 1", "publish 回马", "share 寒潭 --as 冷泉 --by 试 --to out", "share 坠岳 1 --as 石头 --to out", "take out/冷泉.mindsea --as 冷泉二", "take out/石头.mindsea", "install", "install") {
+          foreach ($c in "list", "check 回马", "keys 寒潭", "keys 灵犀", "check 落星", "check 照壁", "check 盘鹰", "check 寒关", "keys 回马", "card 回马", "try 回马", "trace 坠岳 --right --end 1", "publish 回马", "share 寒潭 --as 冷泉 --by 试 --to out", "share 坠岳 1 --as 石头 --to out", "take out/冷泉.mindsea --as 冷泉二", "take out/石头.mindsea", "install", "install") {
             .\forge.exe $c.Split(" "); if ($LASTEXITCODE) { exit 1 }
           }
       - if: runner.os != 'Windows'
         run: |
           unzip -q mindsea-forge-${{ matrix.zip }}.zip -d kit
           cd kit
-          ./forge list && ./forge check 回马 && ./forge keys 寒潭 && ./forge keys 灵犀 && ./forge check 落星 && ./forge check 照壁 && ./forge keys 回马 && ./forge card 回马 && ./forge try 回马 && ./forge trace 坠岳 --right --end 1 && ./forge publish 回马 && ./forge share 坠岳 1 --as 石头 --by 试 --to out && ./forge take out/石头.mindsea && ./forge install && cd "$MINDSEA_HOME" && ls -A && ls Loadouts/石头 && ./forge list
+          ./forge list && ./forge check 回马 && ./forge keys 寒潭 && ./forge keys 灵犀 && ./forge check 落星 && ./forge check 照壁 && ./forge check 盘鹰 && ./forge check 寒关 && ./forge keys 回马 && ./forge card 回马 && ./forge try 回马 && ./forge trace 坠岳 --right --end 1 && ./forge publish 回马 && ./forge share 坠岳 1 --as 石头 --by 试 --to out && ./forge take out/石头.mindsea && ./forge install && cd "$MINDSEA_HOME" && ls -A && ls Loadouts/石头 && ./forge list
   try-mac:      # apart, because Mac runners can queue for a long time and the release should not wait for them
     needs: pack
     runs-on: macos-latest

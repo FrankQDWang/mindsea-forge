@@ -18,9 +18,9 @@ thrust scale toward part
 sum add thrust fix
 # 离得够远、灵力够才出发，撞到为止
 dist len foe
-gap num 6
+gap num 3
 away lt gap dist
-low num 0.3
+low num 0.2
 rich lt low qi
 ready both away rich
 set both ready held

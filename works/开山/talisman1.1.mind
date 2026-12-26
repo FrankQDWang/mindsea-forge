@@ -1,0 +1,17 @@
+mindsea/3
+# 重剑快砸中时，再猛推一把
+# 自动：重剑贴近对手、又冲得够快时触发
+dist len foe
+near num 2.76
+close lt dist near
+dir unit foe
+rel sub vel drift
+speed dot rel dir
+fast num 7.38
+quick lt fast speed
+ready both close quick
+top num 37.8
+rush scale dir top
+jump sub rush rel
+when ready
+push jump

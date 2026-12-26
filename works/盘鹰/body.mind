@@ -1,0 +1,23 @@
+mindsea/2
+# 人绕着对手盘旋，慢慢升高，来剑就让开
+# 移动：人一直绕着对手盘旋，按方向键往那边偏；来剑时会接管，先让开
+across cross up foe
+side unit across
+lift num 0.3
+rise scale up lift
+round add side rise
+dist len foe
+keep num 4
+over minus dist keep
+some num 0.35
+lean mul over some
+toward unit aim
+pull scale toward lean
+circle add round pull
+away sub zero offset
+dodge unit away
+own select incoming dodge circle
+more num 1.5
+walk scale stick more
+move add own walk
+push move
