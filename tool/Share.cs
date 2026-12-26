@@ -16,8 +16,6 @@ static class Share
     const string Magic = "mindsea-share/1", Extension = ".mindsea", Next = "=== 文件 ";
     /// <summary>Who made a kit and what it was made from. It travels with the kit.</summary>
     public const string FromFile = "from.txt";
-    /// <summary>A blueprint that travels alone, without a technique.</summary>
-    const string Lone = "图纸.craft";
     const int Largest = 256 * 1024;
 
     static readonly Regex Moves = new(@"^(\d{1,2}\.[a-z]+|body|spell(\.charge)?|shield\.self|field\.(self|aim)|talisman[12]\.(self|spell|\d{1,2}))\.mind$|^\d{1,2}\.craft$");
@@ -27,7 +25,6 @@ static class Share
     /// <summary>What is in such a file. Files are in the order of their names.</summary>
     sealed record Parcel(string Name, string Laws, bool Whole, SortedDictionary<string, string> Files)
     {
-        public bool Print => Files.ContainsKey(Lone);
         public string[] Minds => Files.Keys.Where(f => f.EndsWith(".mind")).ToArray();
     }
 
@@ -47,24 +44,7 @@ static class Share
             if (files.TryGetValue("looks.txt", out string looks)) files["looks.txt"] = string.Join("\n", looks.Split('\n').Where(l => parts.Contains(l.Split(' ')[0])));
         }
         if (Sign(files, Kits.Name(kit).Split('@')[0], by) is string from) files[FromFile] = from;
-        Pack(files, name, files.Keys.Any(f => char.IsDigit(f[0])) && parts.Count == 0, to);
-    }
-
-    /// <summary>Gives away one blueprint, without the way it flies.</summary>
-    public static void Give(Blueprints.Found print, string name, string by, string to)
-    {
-        Blueprint p = Blueprints.Read(print);
-        name = (name ?? p.Name).Normalize();
-        var files = new SortedDictionary<string, string>(StringComparer.Ordinal) { [Lone] = Plain(new Blueprint(name, p.Parts, p.Works).ToString()) };
-        string had = string.Join("\n", print.Text.ReplaceLineEndings("\n").Split('\n').Where(l => l.StartsWith('#')).Select(l => l[1..].Trim()).Where(l => Lines(l).Any(x => x.Key is "作者" or "原名" or "改自" or "印记")));
-        if (had != "") files[FromFile] = had;
-        if (Sign(files, p.Name, by) is string from) files[FromFile] = from;
-        Pack(files, name, false, to);
-    }
-
-    static void Pack(SortedDictionary<string, string> files, string name, bool all, string to)
-    {
-        var body = new StringBuilder($"名字：{name}\n规则：{Laws.Draft02.Version}\n整套：{(all ? "是" : "否")}");
+        var body = new StringBuilder($"名字：{name}\n规则：{Laws.Draft02.Version}\n整套：{(files.Keys.Any(f => char.IsDigit(f[0])) && parts.Count == 0 ? "是" : "否")}");
         foreach (var (file, text) in files)
         {
             if (text.Split('\n').Any(l => l.StartsWith(Next))) throw new Stop($"{file} 里有一行以“{Next.Trim()}”开头，改掉再分享");
@@ -135,15 +115,6 @@ static class Share
 
         name = name?.Normalize() ?? p.Name;
         if (!Fits(name)) throw new Stop($"“{name}”不能当名字：用 1 到 20 个字，只能有文字、数字、·、- 和 _");
-        if (p.Print)
-        {
-            var (put, had) = Blueprints.Add(name, p.Files[Lone], Lines(p.Files.GetValueOrDefault(FromFile)).Select(l => $"{l.Key}：{l.Value}"));
-            Console.WriteLine(had ? $"这张图纸你已经有了，就是 {put}，没有再放一份" : $"已收下图纸，放进游戏，名字是 {put}{(put == name ? "" : $"（你已经有一张不一样的 {name}，没有动它）")}");
-            if (!had) Console.WriteLine("  " + (Credit(p.Files) ?? "没有写作者"));
-            Blueprints.Tell(new(put, p.Files[Lone]));
-            Console.WriteLine($"{(had ? "已有" : "收下")}\t{Sort(p)}\t{put}");
-            return;
-        }
         string free = name;
         for (int n = 2; Kits.Shelved(free).ToList() is { Count: > 0 } taken; free = $"{name}{n++}")
             if (taken.FirstOrDefault(k => Same(k, p)) is string own) { Console.WriteLine($"这个你已经有了，就是 {Kits.Name(own)}，没有再放一份\n已有\t{Sort(p)}\t{Kits.Name(own)}"); return; }
@@ -166,7 +137,7 @@ static class Share
         Console.WriteLine($"收下\t{Sort(p)}\t{free}");
     }
 
-    static string Sort(Parcel p) => p.Print ? "图纸" : p.Whole ? "整套" : "部件";
+    static string Sort(Parcel p) => p.Whole ? "整套" : "部件";
 
     static bool Same(string kit, Parcel p)
     {
@@ -196,7 +167,7 @@ static class Share
         foreach (string chunk in chunks.Skip(1))
         {
             string[] c = chunk.Split('\n', 2);
-            if (!Moves.IsMatch(c[0]) && c[0] is not ("note.md" or "looks.txt" or Card.FileName or FromFile or Lone)) throw new Stop("里面有用不着的文件，没有收");
+            if (!Moves.IsMatch(c[0]) && c[0] is not ("note.md" or "looks.txt" or Card.FileName or FromFile)) throw new Stop("里面有用不着的文件，没有收");
             if (!files.TryAdd(c[0], c.Length > 1 ? Plain(c[1]) : "")) throw new Stop($"里面有两份 {c[0]}，没有收");
         }
         return new(head.FirstOrDefault(l => l.Key == "名字").Value ?? "", head.FirstOrDefault(l => l.Key == "规则").Value ?? "", head.Any(l => l is { Key: "整套", Value: "是" }) && files.Keys.Any(f => char.IsDigit(f[0])), files);
@@ -206,9 +177,8 @@ static class Share
     static int Problems(Parcel p, bool giving)
     {
         if (!Fits(p.Name)) throw new Stop(giving ? $"“{p.Name}”不能当名字：用 1 到 20 个字，只能有文字、数字、·、- 和 _。用 --as 换一个" : "里面写的名字不能用，用 --as 给它起一个");
-        if (p.Print && p.Files.Keys.Any(f => f is not (Lone or FromFile))) throw new Stop("单张图纸里混进了别的东西，没有收");
-        if (!p.Print && p.Minds.Length == 0) throw new Stop("里面没有兵器、功法、法术或符咒");
-        if (p.Files.Keys.FirstOrDefault(f => f.EndsWith(Blueprints.Extension) && f != Lone && !p.Minds.Any(m => Part(m) == Part(f))) is string idle) throw new Stop($"{idle} 没有配飞法，单送图纸要用 forge share 图纸");
+        if (p.Minds.Length == 0) throw new Stop("里面没有兵器、功法、法术或符咒");
+        if (p.Files.Keys.FirstOrDefault(f => f.EndsWith(Blueprints.Extension) && !p.Minds.Any(m => Part(m) == Part(f))) is string idle) throw new Stop($"{idle} 没有配飞法，没有收");
         foreach (var (file, text) in p.Files)
             // The game would take <…> for markup, and hidden characters can make a text read differently from what it says.
             if (Regex.Match(text, @"[<>]|(?![\n\t])\p{Cc}|\p{Cf}") is { Success: true } odd)

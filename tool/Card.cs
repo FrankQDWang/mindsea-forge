@@ -65,6 +65,7 @@ static partial class Card
         ["来剑"] = b => b.W.Echo[b.Side].Valid,
         ["没来剑"] = b => !b.W.Echo[b.Side].Valid,
         ["敌剑出手"] = b => b.FoeStrikes,
+        ["敌剑飞来"] = b => Ward.Coming(b.W, b.Side),
         ["敌剑没出手"] = b => !b.FoeStrikes,
         ["我剑出手"] = b => b.Striking[b.Blade],
         ["我剑没出手"] = b => !b.Striking[b.Blade],
@@ -114,8 +115,8 @@ static partial class Card
         readonly Rule rule;
         public readonly int Side;
         public Arena W;
-        bool left, right, coming;
-        int tapUntil;
+        bool left, right, coming, acted;
+        int tapUntil, wardUntil;
         readonly Queue<bool> seen = new();
 
         public Bout(Loadout mine, Loadout foe, int seed, int round, Rule rule)
@@ -164,7 +165,7 @@ static partial class Card
                     case "按左键": left = true; right = false; break;
                     case "松左键": left = false; tapUntil = 0; break;
                     // As in the game: a newer tap ends an older one, but not a key that is held down.
-                    case "按右键": right = true; if (rule.Before == "来剑点左键") { left = false; tapUntil = 0; } break;
+                    case "按右键": right = true; if (!acted) wardUntil = W.Tick + Ward.Tap; if (rule.Before == "来剑点左键") { left = false; tapUntil = 0; } break;
                     case "松右键": right = false; break;
                     case "后退": f.Move = Flat(-to); break;
                     case "上前": f.Move = Flat(to); break;
@@ -172,7 +173,8 @@ static partial class Card
                     case "横移": f.Move = Aside(W, Side); break;
                 }
             if (rule.Do == "施法") f.Cast = Ward.Cast(W, Side, act);       // only when the card says so
-            (f.Held, f.Alt, f.Shield, f.Focus) = (left, right, right, 1);
+            acted = act;
+            (f.Held, f.Alt, f.Shield, f.Focus) = (left, right, right || W.Tick < wardUntil, 1);
             InputFrame g = AgentPilot.Read(W, 1 - Side);
             W.Step(Side == 0 ? f : g, Side == 0 ? g : f);
             Watch();
@@ -388,7 +390,7 @@ static partial class Card
     public static void Search(string kit, List<string> foes)
     {
         if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
-        string[] when = { "敌剑出手", "敌剑没出手", "来剑", "我剑出手且敌剑出手", "剑离身大于4且敌剑出手", "剑离身小于3且敌剑没出手", "剑离敌小于4", "剑离敌大于8", "敌剑离身小于6", "相距小于10且敌剑离身小于6", "敌剑离身大于10", "相距小于6", "相距大于12", "灵力小于25", "灵力大于60", "敌灵力小于20", "血比对手多", "血比对手少" };
+        string[] when = { "敌剑出手", "敌剑飞来", "敌剑没出手", "来剑", "我剑出手且敌剑出手", "剑离身大于4且敌剑出手", "剑离身小于3且敌剑没出手", "剑离敌小于4", "剑离敌大于8", "敌剑离身小于6", "相距小于10且敌剑离身小于6", "敌剑离身大于10", "相距小于6", "相距大于12", "灵力小于25", "灵力大于60", "敌灵力小于20", "血比对手多", "血比对手少" };
         // Many habits a few times, then the promising ones again in other fights: the best of many is partly luck.
         var tries = from before in new[] { "按住左键", "来剑点左键", "不按" } from deed in Deeds.Where(d => d != "施法" || Hands.Load(kit).Spell != null) from w in when
                     where deed != "松右键" && !(deed == "松左键" && before != "按住左键") && !(deed == "按左键" && before == "按住左键")
@@ -474,11 +476,11 @@ static partial class Card
     public static string Unmeasured(string file) => Path.GetFileName(file) != FileName ? File.ReadAllText(file) :
         string.Join("\n", File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|详情|印记)[：:]")));
 
-    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording. The version is the last one that changed fights between kits like this one: 13 only added shields and fed spells, 14 forging.</summary>
+    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording. The version is the last one that changed fights between kits like this one: 13 only added shields and fed spells, 14 forging, 15 changed what a shield gathered on one side costs.</summary>
     static string Seal(string kit, string claim)
     {
         string[] files = Kits.Moves(kit);
-        var all = new StringBuilder(files.Any(f => f.EndsWith(Blueprints.Extension)) ? "0.2-draft.14" : files.Any(f => Path.GetFileName(f) is Ward.ShieldFile or Ward.ChargeFile) ? "0.2-draft.13" : "0.2-draft.12").Append('\n').Append(claim);
+        var all = new StringBuilder(Ward.Gathers(kit) ? "0.2-draft.15" : files.Any(f => f.EndsWith(Blueprints.Extension)) ? "0.2-draft.14" : files.Any(f => Path.GetFileName(f) is Ward.ShieldFile or Ward.ChargeFile) ? "0.2-draft.13" : "0.2-draft.12").Append('\n').Append(claim);
         foreach (string f in files)
             all.Append('\n').Append(Path.GetFileName(f)).Append('\n').AppendJoin('\n', File.ReadAllLines(f).Select(l => string.Join(" ", l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries))).Where(l => l != ""));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())))[..12].ToLowerInvariant();

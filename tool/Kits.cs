@@ -58,7 +58,6 @@ static class Kits
         foreach (var (label, shelf) in new[] { ("自己的创造", "works"), ("陪练", "sparring"), (StrongName, "strong") })
             Console.WriteLine($"{label}：{string.Join(" ", On(Path.Combine(Root, shelf)).Select(Name))}");
         Console.WriteLine($"已放进游戏：{string.Join(" ", On(Game).Select(Name))}");
-        if (Blueprints.Names.Any()) Console.WriteLine($"图纸：{string.Join(" ", Blueprints.Names)}");
         foreach (string kit in On(Game))
         {
             // Kits made under older laws, and parts that are only there to be mixed.
@@ -76,7 +75,6 @@ static class Kits
         int code = Trials.Run(new[] { "check", kit });
         Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
         foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guards(kit).Advice).Concat(Blueprints.Advice(kit)).Concat(Field.In(kit) ? Field.Advice(Field.Measure(kit, Sparring())) : Array.Empty<string>()) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
-        foreach (string f in Moves(kit).Where(f => f.EndsWith(Blueprints.Extension)).Where(_ => code == 0)) Blueprints.Tell(new(Path.GetFileName(f), File.ReadAllText(f)));
         return code == 0;
     }
 
