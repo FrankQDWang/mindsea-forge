@@ -548,10 +548,13 @@ static partial class Card
         {
             var (idle, held, best, way) = Hands.Best(kit, all);
             Console.WriteLine($"\n核对：什么都不按 {idle:P0}，一直按住左键 {held:P0}，所有按法里最好的是“{way}” {best:P0}");
-            if (best > Math.Max(idle, held) + .1) problems.Add($"其实挑时机有用：“{way}”明显更好，把它写成选择");
+            // Resting until some of the bar is back is a habit, not a moment, so it belongs in the line about the usual way.
+            bool rest = way == Hands.Saving && best > Math.Max(idle, held) + .1;
+            if (rest && !card.GetValueOrDefault("平时", "").Contains("灵力")) problems.Add("省灵力明显更好，写进“平时”，例如“按住左键，灵力快见底就松手歇会”");
+            else if (!rest && best > Math.Max(idle, held) + .1) problems.Add($"其实挑时机有用：“{way}”明显更好，把它写成选择");
             if (held > idle + .1 && !card.Values.Any(t => t.Contains("左键"))) problems.Add("要按住左键才打得好，写进“平时”或“选择”");
-            line = held > idle + .1 ? "按住左键，专心走位就好" : "不按键也行，专心走位就好";
-            detail = $"{against}：按住左键赢 {held * 100:F0}%，不按键赢 {idle * 100:F0}%";
+            line = rest ? "灵力快见底就松手，回一些再打，更容易赢" : held > idle + .1 ? "按住左键，专心走位就好" : "不按键也行，专心走位就好";
+            detail = $"{against}：{(rest ? $"省着灵力打赢 {best * 100:F0}%，" : "")}按住左键赢 {held * 100:F0}%，不按键赢 {idle * 100:F0}%";
         }
         else
         {

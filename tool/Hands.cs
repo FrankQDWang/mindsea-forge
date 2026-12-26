@@ -34,7 +34,7 @@ sealed class Hands
         public Func<Loadout, bool> Fits = _ => true;
     }
 
-    const string Saving = "按住左键，灵力快见底就松手";
+    public const string Saving = "按住左键，灵力快见底就松手";
 
     static readonly Way[] Ways =
     {
