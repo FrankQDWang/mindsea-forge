@@ -9,10 +9,10 @@ side unit turn
 reach num 0.9
 out scale side reach
 post add home out
-ease num 4.5
+ease num 12
 pace scale post ease
 follow add pace pilot
 error sub follow vel
-gain num 22
+gain num 40
 force scale error gain
 push force
