@@ -61,6 +61,7 @@ static class Share
         Console.WriteLine($"已存成一个文件：{path}");
         Console.WriteLine($"  里面有 {Contents(files.Keys)}；{Credit(files) ?? "没有署名，想署名就加 --by 名字"}");
         Console.WriteLine($"把它发给别人，对方对自己的 Agent 说“收下这个文件”就行（forge take 文件）。对方能看到里面的全部写法。");
+        Console.WriteLine($"存好\t{path}");      // the last line is for the game
     }
 
     static string Part(string file) => file.Split('.')[0];
@@ -117,7 +118,7 @@ static class Share
         if (!Fits(name)) throw new Stop($"“{name}”不能当名字：用 1 到 20 个字，只能有文字、数字、·、- 和 _");
         string free = name;
         for (int n = 2; Kits.Shelved(free).ToList() is { Count: > 0 } taken; free = $"{name}{n++}")
-            if (taken.FirstOrDefault(k => Same(k, p)) is string own) { Console.WriteLine($"这个你已经有了，就是 {Kits.Name(own)}，没有再放一份"); return; }
+            if (taken.FirstOrDefault(k => Same(k, p)) is string own) { Console.WriteLine($"这个你已经有了，就是 {Kits.Name(own)}，没有再放一份\n已有\t{Sort(p)}\t{Kits.Name(own)}"); return; }
 
         string bench = Directory.CreateTempSubdirectory("forge-").FullName;
         try
@@ -134,7 +135,10 @@ static class Share
         if (about != "") Console.WriteLine($"  作者的介绍：“{about}”");
         Console.WriteLine($"强弱和操作卡上的数字都是作者那边说的，想知道真不真，自己打一遍：forge {(p.Whole ? $"try {free}" : $"check {free}")}");
         Console.WriteLine($"想改它，先复制成 works/ 里的新名字再改，{FromFile} 一起带上。");
+        Console.WriteLine($"收下\t{Sort(p)}\t{free}");
     }
+
+    static string Sort(Parcel p) => p.Whole ? "整套" : "部件";
 
     static bool Same(string kit, Parcel p)
     {

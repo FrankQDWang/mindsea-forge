@@ -109,6 +109,7 @@ static class Kits
         if (real.HasBody) Console.WriteLine($"  body.mind\n    移动：按着方向键时，{real.Obeys:P0} 的时间照着走，其余由功法接管");
         var guard = Guard.Measure(Hands.Load(kit));
         Console.WriteLine("  " + Guard.Fact(guard));
+        foreach (Dodge.Blows b in Dodge.Measure(Hands.Load(kit))) Console.WriteLine("  " + Dodge.Fact(b));
         if (Field.In(kit)) Console.WriteLine("  " + Field.Fact(Field.Measure(kit, Sparring())));
         foreach (string m in Mismatches(kit, real).Concat(Guard.Advice(guard, RightKey(kit)))) Console.WriteLine("建议  " + m);
     }

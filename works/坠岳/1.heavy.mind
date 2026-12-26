@@ -3,13 +3,12 @@ mindsea/2
 # 左键：重剑升到对手头顶，灵力够就砸
 # 松开：这一下砸完，再悬回对手头顶
 # 右键：重剑不等升高，直接砸下去
-# 先占住对手头顶七米处
+# 慢慢升向对手头顶七米处，不跟着对手跑：太快了转不过弯
 lift num 7
 high scale up lift
 perch add foe high
-two num 0.96
-climb scale perch two
-rise add climb drift
+two num 0.5
+rise scale perch two
 # 砸：在对手看来是笔直冲过去
 toward unit foe
 speed num 12

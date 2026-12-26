@@ -473,10 +473,10 @@ static partial class Card
     public static string Unmeasured(string file) => Path.GetFileName(file) != FileName ? File.ReadAllText(file) :
         string.Join("\n", File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|详情|印记)[：:]")));
 
-    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording. Draft.11 only added fields: other fights go as before.</summary>
+    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording.</summary>
     static string Seal(string kit, string claim)
     {
-        var all = new StringBuilder(Field.In(kit) ? Laws.Draft02.Version : "0.2-draft.10").Append('\n').Append(claim);
+        var all = new StringBuilder(Laws.Draft02.Version).Append('\n').Append(claim);
         foreach (string f in Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal))
             all.Append('\n').Append(Path.GetFileName(f)).Append('\n').AppendJoin('\n', File.ReadAllLines(f).Select(l => string.Join(" ", l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries))).Where(l => l != ""));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())))[..12].ToLowerInvariant();
