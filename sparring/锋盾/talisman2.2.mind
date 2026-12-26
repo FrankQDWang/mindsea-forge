@@ -1,9 +1,7 @@
 mindsea/3
 # 来剑近身时，把重盾朝它猛推过去，将剑撞开
 # 自动：来剑近身时触发
-moved scale relative age
-seen add offset moved
-threat add home seen
+threat add home offset
 line unit threat
 power num 10.7
 slam scale line power

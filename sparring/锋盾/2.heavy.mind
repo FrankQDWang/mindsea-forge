@@ -1,17 +1,18 @@
 mindsea/2
-# 重盾守在身前偏低的地方，挡对手正面来的剑
-# 自动：一直守在准星方向，不用管它
-reach num 0.768
-front scale aim reach
-drop num 0.473
-down sub zero up
-under scale down drop
-post add front under
-way add home post
-ease num 1.5
-pace scale way ease
-follow sub pilot vel
-error add follow pace
-gain num 15.3
+# 重盾自己挡剑：哪边来剑就转到哪边
+# 自动：哪边来剑就挡哪边，平时守在准星方向
+threat select incoming offset aim
+line unit threat
+# 贴着人绕过去，不从人身上穿过
+turn sub line home
+side unit turn
+reach num 0.9
+out scale side reach
+post add home out
+ease num 4.5
+pace scale post ease
+follow add pace pilot
+error sub follow vel
+gain num 22
 force scale error gain
 push force

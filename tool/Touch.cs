@@ -25,6 +25,7 @@ static class Touch
         public int Strikes;                                     // moments with the weapon on its way to the foe
         public double HitAfterRelease, HitWhenKept;             // of those, how often it still hits
         public double IdleHits, HeldHits;                       // per minute
+        public double Lost;                                     // share of the time too far from its owner to be controlled
         // The right key while the left is down and the weapon is on its way to the foe.
         public double RightWait;                                // seconds until half of the presses show, long if they never do
         public double RightTapLost;                             // share of taps that change nothing at all
@@ -90,7 +91,10 @@ static class Touch
             weapon.IdleHits = rows.Sum(r => r.idle.Hits) * 3600.0 / rows.Sum(r => r.idle.Ticks);
             weapon.HeldHits = rows.Sum(r => r.kept.Hits) * 3600.0 / rows.Sum(r => r.kept.Ticks);
         }
-        if (result.HasBody) result.Obeys = Engine.Map(foes, foe => Steered(mine, foe)).Average();
+        var walks = Engine.Map(foes, foe => Steered(mine, foe));
+        if (result.HasBody) result.Obeys = walks.Average(w => w.Obeys);
+        for (int i = 0; i < mine.Weapons.Length; i++)
+            foreach (Weapon w in result.Weapons.Where(w => w.File.StartsWith($"{i + 1}."))) w.Lost = walks.Average(k => k.Lost[i]);
         return result;
     }
 
@@ -140,12 +144,14 @@ static class Touch
         return new Seen(path.Count == 0 ? null : path.ToArray(), striking, hit, hits, w.Tick);
     }
 
-    static double Steered(Loadout mine, Loadout foe)
+    /// <summary>Walks about with the left key down.</summary>
+    static (double Obeys, double[] Lost) Steered(Loadout mine, Loadout foe)
     {
         Arena w = Start(mine, foe);
         var random = new Random(5);
         V go = V.UnitX;
         int own = 0, all = 0;
+        var lost = new double[mine.Weapons.Length];
         while (w.Tick < 900 && !w.Finished)
         {
             if (w.Tick % 90 == 0)
@@ -159,8 +165,9 @@ static class Touch
             w.Step(f, AgentPilot.Read(w, 1));
             all++;
             if ((w.MoveCommand[0] - go).Length() < .3f) own++;
+            for (int i = 0; i < lost.Length; i++) if ((w.B[2 + 2 * i].P - w.B[0].P).Length() > w.Laws.LinkRange) lost[i]++;
         }
-        return (double)own / Math.Max(all, 1);
+        return ((double)own / Math.Max(all, 1), lost.Select(n => n / Math.Max(all, 1)).ToArray());
     }
 
     // Saying it ------------------------------------------------------------------------
@@ -180,11 +187,15 @@ static class Touch
         if (!w.ReadsLeft && !w.ReadsRight) yield return ("自动", $"两个键都不听；每分钟打中 {w.IdleHits:F0} 次");
     }
 
-    /// <summary>Where the words a player reads do not fit what the keys do.</summary>
+    const double OftenLost = .12;       // a sword on its way to the foe is out of reach now and then when its owner runs off
+
+    /// <summary>Where the words a player reads do not fit what the keys do, or the keys do nothing.</summary>
     public static IEnumerable<string> Mismatches(Weapon w, Func<string, string> says)
     {
         if (w.ReadsLeft && w.Press < Rare && w.Release < Rare)
             yield return $"{w.File}：写了 held，但实测按不按左键，剑路几乎不变（按下 {w.Press:P0}，松开 {w.Release:P0}）。让左键真正起作用，或改写成“# 自动：…”";
+        if (w.Lost > OftenLost)
+            yield return $"{w.File}：有 {w.Lost:P0} 的时间离主人超过 24 米，这时它失控，按什么都没用。让它飞远了自己往回飞，写法见手册“别飞丢”";
         if (w.ReadsRight && w.Right < Rare && w.RightOnLeft < Rare)
             yield return $"{w.File}：写了 alt，但实测按右键，剑路几乎不变。检查它的条件是不是从没成立";
         string loose = says("松开") ?? "";

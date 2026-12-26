@@ -1,7 +1,7 @@
 mindsea/2
-# 重剑一冲到底，擦过对手后拉开距离，再冲下一剑
+# 重剑一冲到底，擦过对手，拉开距离再冲下一剑
 # 左键：点一下重剑冲一次，按住就接着冲
-# 松开：冲完这一剑，停在外面等下一剑
+# 松开：冲完留在外面，飞远了会自己回来
 dir unit foe
 rel sub vel drift
 speed dot rel dir
@@ -10,9 +10,8 @@ axial scale dir speed
 error sub axial rel
 gain num 136.4
 guide scale error gain
-forward dot vel dir
 top num 24.3
-lack minus top forward
+lack minus top speed
 eager num 6.3
 thrust mul lack eager
 drive scale dir thrust
@@ -26,13 +25,17 @@ rich lt low qi
 ready both far rich
 start both ready held
 mark len r0
-half num 0.465
-going lt half mark
-ahead lt half speed
+going lt low mark
+ahead lt low speed
 still both going ahead
 launch either start still
 flag select launch up zero
 save0 flag
-# 冲过对手后不用力，由它飘远，好起下一剑
-force select launch sum zero
+# 冲过对手后由它飘远，好起下一剑；快到失控的 24 米时往回拉
+away len home
+leash num 20.5
+gone lt leash away
+pull scale home eager
+back select gone pull zero
+force select launch sum back
 push force
