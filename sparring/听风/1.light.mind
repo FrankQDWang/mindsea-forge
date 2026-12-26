@@ -18,8 +18,9 @@ low num 0.45
 rich lt low qi
 ready both far rich
 armed both ready held
+touch num 1.2
 mark len r0
-still lt low mark
+still lt touch mark
 go either armed still
 flag select go foe zero
 save0 flag
@@ -33,9 +34,8 @@ spot add home aim
 dash scale spot gain
 slow select alt dash home
 back add slow pilot
-free not alt
-hunt both held free
-want select hunt fly back
+chase select held fly back
+want select alt back chase
 error sub want vel
 force scale error gain
 push force
