@@ -211,7 +211,7 @@ static class Kits
             else if (!known.Contains((kind, r[1])))
                 yield return $"looks.txt：{r[0]} 没有叫“{r[1]}”的外观，可选：{string.Join(" ", known.Where(k => k.Kind == kind).Select(k => k.Look))}";
         }
-        var missing = kinds.Keys.Except(rows.Select(r => r[0])).ToList();
+        var missing = kinds.Keys.Except(rows.Select(r => r[0])).Where(p => !File.Exists(Path.Combine(kit, p + Blueprints.Extension))).ToList();      // the game picks one for a forged weapon by its materials
         if (missing.Count > 0) yield return $"looks.txt：{string.Join(" ", missing)} 没选外观，会用默认的。清单在 docs/外观.txt";
     }
 
