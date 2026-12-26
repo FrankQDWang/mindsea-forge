@@ -1,15 +1,59 @@
 {
-  "instructions": "识海是一款 3D 斗法游戏。你操纵场上的一个人物。先调用 join 等开打，拿到规则和双方的配置。然后不停地调用 act：每次下一道战术，等几秒，返回最新战况。你管战术，瞄准、躲闪和剑怎么飞由功法执行。命令一直有效，直到你改它。战斗不会停下来等你想，所以每次想得短一点。超过 15 秒没有新命令，内置 Agent 会先替你打。status 是 over 时这一场结束。",
+  "instructions": "识海是一款 3D 斗法游戏。你操纵场上的一个人物。有时间就先用 rehearse 模拟：不带参数调用一次，看双方的配置和内置 Agent 的成绩，再试几套打法，看着结果改，三到六次就够。然后调用 join 等开打。然后不停地调用 act：每次下一道战术，等几秒，返回最新战况。你管战术，瞄准、躲闪和剑怎么飞由功法执行。命令一直有效，直到你改它。战斗不会停下来等你想，所以每次想得短一点。超过 15 秒没有新命令，内置 Agent 会先替你打。来不及想的事写进 reflex：几种情况和各自的应变，每秒看几次战况，符合哪种就先照哪种打，都不符合就照你的命令打。status 是 over 时这一场结束。",
   "tools": [
+    {
+      "name": "rehearse",
+      "description": "开打前快进模拟，看一套打法值不值得用。只在备战时能用，用的是现在选好的双方配置。每套最多打 60 场，起始位置各不相同，每套要几秒，返回胜率、怎么输的、每条应变占的时间，还有内置 Agent 打同样这些场的成绩（built_in）。不带 plans 调用，返回规则和双方配置。找不到比 built_in 更好的，就用它的打法：move 听功法、strike 强攻、alt false、cast true、没有应变。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "description": "替哪一方试。不写就是留给 Agent 的那一方",
+            "enum": [
+              "我方",
+              "对手"
+            ]
+          },
+          "plans": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "一次最多 4 套。每套写 move、strike、alt、cast、weapon、reflex，意思和 act 的一样，没写的就是 built_in 的打法。reflex 的 when 只能用固定说法",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
     {
       "name": "join",
       "description": "上场。等到有一场开打、而且有一方留给你，就返回规则、双方配置和当前战况。游戏没开时会先等它打开。最多等 40 秒，返回 waiting 时再调用一次。",
       "inputSchema": {
         "type": "object",
-        "properties": { "side": { "type": "string", "description": "想操纵哪一方。不写就坐空着的那一方", "enum": ["我方", "对手"] } },
+        "properties": {
+          "side": {
+            "type": "string",
+            "description": "想操纵哪一方。不写就坐空着的那一方",
+            "enum": [
+              "我方",
+              "对手"
+            ]
+          }
+        },
         "additionalProperties": false
       },
-      "annotations": { "readOnlyHint": false, "destructiveHint": false, "openWorldHint": false }
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
     },
     {
       "name": "act",
@@ -17,17 +61,118 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "move": { "type": "string", "description": "怎么走位。占灵脉：去台中央，在里面绕圈。逼近：贴到对手 3 米。绕行：离对手 8 米绕圈。拉开：离对手 14 米。听功法：不按方向键，由功法决定", "enum": ["占灵脉", "逼近", "绕行", "拉开", "听功法"] },
-          "strike": { "type": "string", "description": "怎么出手。强攻：一直按住左键，费灵力。轮番：按一阵松一阵。收手：松开左键，让灵力恢复。兵器在这两种情况下各做什么，看功法注释里的“左键”和“松开”", "enum": ["强攻", "轮番", "收手"] },
-          "alt": { "type": "boolean", "description": "是否一直按住右键变招。做什么看功法注释里的“右键”，多半会盖过左键，所以用完记得改回 false。功法里没有用到 alt 就没有效果" },
-          "cast": { "type": "boolean", "description": "true：法术一就绪、灵力也够，就放。false：先留着" },
-          "weapon": { "type": "integer", "description": "出手和变招用哪件兵器。0 是两件都用", "enum": [0, 1, 2] },
-          "say": { "type": "string", "description": "可选。对场上说的一句话，会显示在屏幕上，最多 40 个字" },
-          "wait": { "type": "number", "description": "过几秒返回，0 到 10，默认 2", "minimum": 0, "maximum": 10 }
+          "move": {
+            "type": "string",
+            "description": "怎么走位。占灵脉：去台中央，在里面绕圈。逼近：贴到对手 3 米。绕行：离对手 8 米绕圈。拉开：离对手 14 米。闪开：有兵器或法术飞来就横着让开，没有就绕着对手走。听功法：不按方向键，由功法决定",
+            "enum": [
+              "占灵脉",
+              "逼近",
+              "绕行",
+              "拉开",
+              "闪开",
+              "听功法"
+            ]
+          },
+          "strike": {
+            "type": "string",
+            "description": "怎么出手。强攻：一直按住左键，费灵力。轮番：按一阵松一阵。收手：松开左键，让灵力恢复。兵器在这两种情况下各做什么，看功法注释里的“左键”和“松开”",
+            "enum": [
+              "强攻",
+              "轮番",
+              "收手"
+            ]
+          },
+          "alt": {
+            "type": "boolean",
+            "description": "是否一直按住右键变招。做什么看功法注释里的“右键”，多半会盖过左键，所以用完记得改回 false。功法里没有用到 alt 就没有效果"
+          },
+          "cast": {
+            "type": "boolean",
+            "description": "true：法术一就绪、灵力也够，就放。false：先留着"
+          },
+          "weapon": {
+            "type": "integer",
+            "description": "出手和变招用哪件兵器。0 是两件都用",
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "reflex": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "可选。最多 5 条应变，会一直用到你改它，空列表是取消。每条写 when（一句话说清是什么情况）和这时要改的项，没写的项照命令来。每次只选一条，几条都符合就选最前面的，要同时满足的条件写进同一条。尽量只用 seen 里的项和说法，这样由程序当场判断，不会错：有来袭、没有来袭，来袭马上、快了、还有一会儿（兵器或法术 0.3、0.6、1 秒内会打中我方）。对手距离贴身（4 米内）、近（4 到 8）、中（8 到 13）、远（13 以上），对手在靠近、在远离、不变。对手的兵器在它身边、在我方附近、在别处。我方的兵器在我方身边、在对手附近、在别处。我方灵力、对手灵力充足（60% 以上）、一般（30 到 60）、不多（10 到 30）、快没了。血量我方领先、差不多、我方落后。灵脉没人、只有我方、只有对手、双方都在。我方在灵脉里、在灵脉外。我方的法术就绪、没就绪。写不成固定说法、要靠眼光判断的，例如“对手刚冲过头，露出空当”，交给很快的模型 Jev，约慢半秒，要用户接上它才有用（见 join 返回的 reflex_works）。例：{\"when\": \"对手的兵器正朝我方飞来，对手距离是中或远\", \"move\": \"闪开\", \"alt\": true}。返回的 reflex 里有每条被选中的次数，从没选中或老被选中就改写",
+            "items": {
+              "type": "object",
+              "required": [
+                "when"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "when": {
+                  "type": "string",
+                  "description": "什么情况，最多 80 个字"
+                },
+                "move": {
+                  "type": "string",
+                  "description": "同 act 的 move",
+                  "enum": [
+                    "占灵脉",
+                    "逼近",
+                    "绕行",
+                    "拉开",
+                    "闪开",
+                    "听功法"
+                  ]
+                },
+                "strike": {
+                  "type": "string",
+                  "description": "同 act 的 strike",
+                  "enum": [
+                    "强攻",
+                    "轮番",
+                    "收手"
+                  ]
+                },
+                "alt": {
+                  "type": "boolean",
+                  "description": "同 act 的 alt"
+                },
+                "cast": {
+                  "type": "boolean",
+                  "description": "同 act 的 cast"
+                },
+                "weapon": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "description": "同 act 的 weapon"
+                }
+              }
+            }
+          },
+          "say": {
+            "type": "string",
+            "description": "可选。对场上说的一句话，会显示在屏幕上，最多 40 个字"
+          },
+          "wait": {
+            "type": "number",
+            "description": "过几秒返回，0 到 10，默认 2",
+            "minimum": 0,
+            "maximum": 10
+          }
         },
         "additionalProperties": false
       },
-      "annotations": { "readOnlyHint": false, "destructiveHint": false, "openWorldHint": false }
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
     }
   ]
 }
