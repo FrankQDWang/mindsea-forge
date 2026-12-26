@@ -224,8 +224,8 @@ static partial class Card
         string[] keys = Heard(kit);
         bool[] Can(string key) => keys.Contains(key) ? new[] { false, true } : new[] { false };
         var fresh = Kits.Works().Where(d => Unseen.Contains(Kits.Name(d)) && Hands.Fit(d) && Kits.Name(d) != Kits.Name(kit)).ToList();
-        if (fresh.Count == 0) throw new Stop("找不到没拿来练的对手，works 里自带的招式至少要留一套");
-        Console.WriteLine($"{Kits.Name(kit)} 体检：先和陪练打，挑出每一类最好的打法，再换 {fresh.Count} 套没拿来挑的招式打，只看后面这个成绩。要几分钟");
+        if (fresh.Count == 0) throw new Stop("找不到没拿来练的对手，works 里自带的能力至少要留一套");
+        Console.WriteLine($"{Kits.Name(kit)} 体检：先和陪练打，挑出每一类最好的打法，再换 {fresh.Count} 套没拿来挑的能力打，只看后面这个成绩。要几分钟");
 
         var still = Pick(kit, foes, from l in Can("左键") from r in Can("右键") from go in Ways.Prepend(null) select Still(l, r, go), 300000);
         Style plain = still[0].Style;
@@ -342,12 +342,12 @@ static partial class Card
             if (level == focus && Math.Max(best, now) < .2)
             {
                 Fought[] f = best > now ? then[top] : then[own];
-                string why = f.Average(x => x.Hit) < 25 ? "几乎打不疼对手，先让兵器碰得到、碰得重" : f.Average(x => x.Dry) > .3 ? "灵力老是见底，先让招式省一点"
+                string why = f.Average(x => x.Hit) < 25 ? "几乎打不疼对手，先让兵器碰得到、碰得重" : f.Average(x => x.Dry) > .3 ? "灵力老是见底，先让能力省一点"
                     : f.Average(x => x.Lost) > .4 ? "灵脉总被占满，先让人守得住灵脉" : "挨打太多，先让人躲得开或挡得住";
-                Console.WriteLine($"换了 {own} 种简单的打法，最好也只赢 {Math.Max(best, now):P0}。问题多半在招式，不在按法：{why}。招式改好再练");
+                Console.WriteLine($"换了 {own} 种简单的打法，最好也只赢 {Math.Max(best, now):P0}。问题多半在能力，不在按法：{why}。能力改好再练");
                 return;
             }
-            if (level == focus && best > now + .15) Console.WriteLine($"问题在打法：同一套招式，只要{others[top]}就赢 {best:P0}，这一稿只有 {now:P0}。先换思路，再细调"
+            if (level == focus && best > now + .15) Console.WriteLine($"问题在打法：同一套能力，只要{others[top]}就赢 {best:P0}，这一稿只有 {now:P0}。先换思路，再细调"
                 + (then[top].Average(f => f.Hit) < 25 ? "。不过那样兵器几乎没打疼对手，别停在这里" : ""));
             var useful = names.Select((n, i) =>
             {
@@ -358,7 +358,7 @@ static partial class Card
             Console.WriteLine($"最值得琢磨的是换种打法就会改变输赢的{(level == focus ? "" : $"，在“{Hands.Levels[level]}”这一层")}：{string.Join(" ", useful)}");
             return;
         }
-        Console.WriteLine("和这些陪练打，怎么按、怎么走结果都差不多，练不出按法。想让玩家有事可做，要改招式");
+        Console.WriteLine("和这些陪练打，怎么按、怎么走结果都差不多，练不出按法。想让玩家有事可做，要改能力");
     }
 
     /// <summary>The way of playing in play.txt against opponents from easy to hard, for the one who writes it to learn from.</summary>
@@ -380,7 +380,7 @@ static partial class Card
         // Somebody who always loses or always wins learns nothing, so look closely where both happen.
         int focus = Array.FindIndex(tiers, t => t.Fights.Average(f => f.Won) < .7);
         if (focus < 0) Console.WriteLine("\n每一层都打得过了");
-        else if (focus == tiers.Length - 1) Console.WriteLine($"\n前三层都打得过了。{Kits.StrongName}多数招式都打不过，不用勉强");
+        else if (focus == tiers.Length - 1) Console.WriteLine($"\n前三层都打得过了。{Kits.StrongName}多数能力都打不过，不用勉强");
         else
         {
             Console.WriteLine($"\n先练“{tiers[focus].Name}”这一层，打得过再看上一层\n对手{columns}");

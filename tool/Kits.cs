@@ -45,7 +45,7 @@ static class Kits
     {
         foreach (string p in Shelves.Select(s => Path.Combine(s, name)).Prepend(name))
             if (IsKit(p)) return Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
-        throw new Stop($"找不到配置 {name}。新的要先写在 {Path.Combine(Root, "works", name)}");
+        throw new Stop($"找不到能力 {name}。新的要先写在 {Path.Combine(Root, "works", name)}");
     }
 
     /// <summary>Every kit of this name, wherever it is.</summary>
@@ -190,7 +190,7 @@ static class Kits
         }
         if (!File.Exists(Path.Combine(kit, "note.md"))) yield return "缺少 note.md：第一行写“# 名字”，下面一两句介绍整套";
         else if ((File.ReadAllLines(Path.Combine(kit, "note.md")).FirstOrDefault(l => l.Trim() != "" && !l.StartsWith("#")) ?? "").Split('。')[0].Trim().Length < 8)
-            yield return "note.md：第一句太短。选招式时只显示第一句，要让人看懂这套怎么打，例如“飞剑守在身前，来剑就迎上去撞开，随后反击。”";
+            yield return "note.md：第一句太短。选能力时只显示第一句，要让人看懂这套怎么打，例如“飞剑守在身前，来剑就迎上去撞开，随后反击。”";
     }
 
     /// <summary>Part names and looks that the game would silently ignore. The list is a copy of the game's own.</summary>

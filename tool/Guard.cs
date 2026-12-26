@@ -73,7 +73,7 @@ static class Guard
     public static IEnumerable<string> Advice(Kept g, string says)
     {
         if (g.Raised < Tries / 2)
-            yield return $"右键：所有招式的右键都是保护自己，这一套按住了却护不住，{Tries} 把飞来的快剑只挡住或躲开 {g.Raised} 把，最好有一半。写法见手册“右键护身”";
+            yield return $"右键：所有能力的右键都是保护自己，这一套按住了却护不住，{Tries} 把飞来的快剑只挡住或躲开 {g.Raised} 把，最好有一半。写法见手册“右键护身”";
         foreach (string s in Kind(says)) yield return s;
     }
 

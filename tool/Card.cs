@@ -459,7 +459,7 @@ static partial class Card
 
     /// <summary>Below this a person who does what the card says learns only that it does not work.</summary>
     const double Hopeless = .2;
-    static string Useless(double won) => $"照卡上做只赢 {won:P0}，几乎赢不了，先别给玩家。先改招式，或用 forge exam 找出真正要紧的事写进卡里";
+    static string Useless(double won) => $"照卡上做只赢 {won:P0}，几乎赢不了，先别给玩家。先改能力，或用 forge exam 找出真正要紧的事写进卡里";
 
     const string Loosely = "隔|不时|随时|经常|不用等";
 
@@ -496,12 +496,12 @@ static partial class Card
             else if (text.Length > 20) yield return $"{FileName}：“{w}”有 {text.Length} 个字，最好不超过 20 个";
         if (open)
         {
-            if (!card.ContainsKey("实测") || !card.TryGetValue("印记", out string mark) || mark != Seal(kit, Open)) yield return $"{FileName}：还没体检，或体检后改过招式、换过规则。运行 forge exam {Kits.Name(kit)}";
+            if (!card.ContainsKey("实测") || !card.TryGetValue("印记", out string mark) || mark != Seal(kit, Open)) yield return $"{FileName}：还没体检，或体检后改过能力、换过规则。运行 forge exam {Kits.Name(kit)}";
             yield break;
         }
         if (!none && !card.ContainsKey("核对")) { yield return $"{FileName}：缺少“核对：…”这一行，没法知道卡上说的是不是真的"; yield break; }
         if (!card.ContainsKey("实测") || !card.TryGetValue("印记", out string seal) || seal != Seal(kit, card.GetValueOrDefault("核对", "没有")))
-            yield return $"{FileName}：还没核对，或核对后改过招式、换过规则。运行 forge card {Kits.Name(kit)}";
+            yield return $"{FileName}：还没核对，或核对后改过能力、换过规则。运行 forge card {Kits.Name(kit)}";
     }
 
     /// <summary>The works that come with the forge. A habit is searched for against the sparring kits, so it is checked against these too.</summary>
@@ -598,7 +598,7 @@ static partial class Card
                 _ => "比一直做和错开时机都好，时机真的有用",
             });
             if (strict && loosely) problems.Add("打强敌时，乱按会吃亏，“时机”要写清看到什么，不能写成随时都行");
-            if (v.Worth == Worth.Always && !loosely && !strict) problems.Add($"不用等时机。写进“平时”，“选择”写“没有…”，“核对”写成“{rule.Before}；一直；{rule.Do}；{rule.Text}；{rule.Cost}”；想让玩家省事，也可以把“时机”写成“隔几秒一次，不用等信号”，或让招式自己做");
+            if (v.Worth == Worth.Always && !loosely && !strict) problems.Add($"不用等时机。写进“平时”，“选择”写“没有…”，“核对”写成“{rule.Before}；一直；{rule.Do}；{rule.Text}；{rule.Cost}”；想让玩家省事，也可以把“时机”写成“隔几秒一次，不用等信号”，或让能力自己做");
             if (v.Worth == Worth.Often && !loosely && !strict) problems.Add("时机不用准。“时机”写成“隔几秒一次，不用等信号”之类，别让玩家白白盯着");
             if (v.Worth > Worth.Always && v.Slow < v.Mindless + (v.With - v.Mindless) / 3) Console.WriteLine("  反应慢半拍好处就没了。时机最好换成更早看得到的信号");
             line = v.Worth switch { Worth.Nothing => "看准了做也不会多赢，图个变化", Worth.Often or Worth.Always => strict ? "做了更容易赢，打强敌要看准" : "做了更容易赢，早晚都行", _ => "看准时机做，明显更容易赢" };

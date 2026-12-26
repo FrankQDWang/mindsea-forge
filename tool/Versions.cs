@@ -91,7 +91,7 @@ static class Versions
         return Parts(a).Concat(Parts(b)).Select(Path.GetFileName).Distinct().Where(f => Text(a, f) != Text(b, f));
     }
 
-    static string Work(string kit) => IsWork(kit) ? Kits.Name(kit) : throw new Stop("只有 works/ 里的招式才有版本");
+    static string Work(string kit) => IsWork(kit) ? Kits.Name(kit) : throw new Stop("只有 works/ 里的能力才有版本");
 
     /// <summary>Plays the versions against the same opponents from the same positions.</summary>
     public static void Compare(string kit, List<int> wanted, List<string> foes)

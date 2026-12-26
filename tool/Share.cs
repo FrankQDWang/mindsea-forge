@@ -129,7 +129,7 @@ static class Share
     public static void Take(string path, string name)
     {
         if (!File.Exists(path)) throw new Stop($"找不到文件 {path}");
-        if (new FileInfo(path).Length > Largest) throw new Stop("这个文件太大，不像是别人分享的招式");
+        if (new FileInfo(path).Length > Largest) throw new Stop("这个文件太大，不像是别人分享的能力");
         Parcel p = Read(File.ReadAllText(path));
         int sense = Problems(p, false);
 
@@ -196,7 +196,7 @@ static class Share
         foreach (string chunk in chunks.Skip(1))
         {
             string[] c = chunk.Split('\n', 2);
-            if (!Moves.IsMatch(c[0]) && c[0] is not ("note.md" or "looks.txt" or Card.FileName or FromFile or Lone)) throw new Stop("里面有招式用不着的文件，没有收");
+            if (!Moves.IsMatch(c[0]) && c[0] is not ("note.md" or "looks.txt" or Card.FileName or FromFile or Lone)) throw new Stop("里面有用不着的文件，没有收");
             if (!files.TryAdd(c[0], c.Length > 1 ? Plain(c[1]) : "")) throw new Stop($"里面有两份 {c[0]}，没有收");
         }
         return new(head.FirstOrDefault(l => l.Key == "名字").Value ?? "", head.FirstOrDefault(l => l.Key == "规则").Value ?? "", head.Any(l => l is { Key: "整套", Value: "是" }) && files.Keys.Any(f => char.IsDigit(f[0])), files);

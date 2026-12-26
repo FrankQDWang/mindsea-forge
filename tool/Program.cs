@@ -43,7 +43,7 @@ static class Program
                                                 存成一个文件，发给别人用。只给其中几件就写部件，如 1 talisman2
         forge take <文件> [--as 新名字]         收下别人发来的文件，检查后放进游戏，不会盖掉已有的
         forge list                              列出能用的名字
-        forge install [--to 文件夹]             把创造台放进 ~/MindSea，不动玩家已有的招式
+        forge install [--to 文件夹]             把创造台放进 ~/MindSea，不动玩家已有的能力
         forge play                              由 Agent 自己启动，用来连上游戏、上场打，不用手动运行
         """;
 
@@ -107,7 +107,7 @@ static class Program
             throw new Stop("图纸只能用 craft、check、publish、share");
         }
         if (verb is not ("check" or "share" or "keys" or "try" or "hands" or "trace" or "tune" or "card" or "exam" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
-        if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
+        if (words.Count < 2) throw new Stop($"{verb} 后面要写能力的名字，forge list 可以列出来");
 
         string kit = Kits.Find(words[1]);
         if (verb == "share") { Share.Give(kit, words.Skip(2).ToList(), Word("--as"), Word("--by"), Word("--to")); return 0; }
