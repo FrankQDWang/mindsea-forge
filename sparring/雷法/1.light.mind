@@ -1,7 +1,8 @@
 mindsea/2
-# 剑只守不攻：来剑就撞开，平时停在身前，省下灵力施法
-# 自动：来剑就撞开，平时停在身前
-# 右键：把剑掷出去反击，挡下来剑后最好用
+# 剑先守后攻：来剑就撞开，空了才掷
+# 左键：没有来剑时，把剑掷向对手
+# 松开：剑停在身前，来剑会去撞开
+# 右键：按住，剑自动护身，哪边来剑挡哪边
 lag num 0.064
 spot add home offset
 ahead scale relative lag
@@ -9,24 +10,29 @@ meet add spot ahead
 hit unit meet
 speed num 12
 rush scale hit speed
-away num 0.9
-between sub foe home
-front unit between
-shield scale front away
-post add home shield
+shield add home aim
 ease num 4
-back scale post ease
+back scale shield ease
 hold add back pilot
-guard select incoming rush hold
+fend select incoming rush hold
 toward unit foe
 swift num 20
 fast scale toward swift
 throw add fast drift
 low num 0.5
 rich lt low qi
-hurl both alt rich
-want select hurl throw guard
-error sub want vel
-gain num 7.2
+free not incoming
+fight both held rich
+hurl both fight free
+want select hurl throw fend
+# 右键按着：剑赶到来剑那一侧，紧贴着人挡；没有来剑就守在准星方向
+threat select incoming offset aim
+way unit threat
+post add home way
+dash scale post speed
+guard add dash pilot
+wish select alt guard want
+error sub wish vel
+gain num 14
 force scale error gain
 push force

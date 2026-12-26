@@ -2,11 +2,9 @@ mindsea/2
 # 退到身后远处蓄势，再全速一击
 # 左键：剑先在你身后蓄势，蓄好就飞刺
 # 松开：这一剑刺完，再停到身后
-# 右键：剑不等蓄好，就近快刺
-between sub foe home
-line unit between
+# 右键：按住，剑自动护身，哪边来剑挡哪边
 draw num -2.97
-rear scale line draw
+rear scale aim draw
 perch add home rear
 ease num 2.59
 climb scale perch ease
@@ -21,20 +19,22 @@ start both set rich
 armed both start held
 mark len r0
 still lt touch mark
-eager both alt rich
-begin either armed eager
-go either begin still
+go either armed still
 flag select go foe zero
 save0 flag
 speed num 28
-range len foe
-eta ratio range speed
-ahead scale drift eta
-lead add foe ahead
-aimed unit lead
-rush scale aimed speed
+aimed unit foe
+dart scale aimed speed
+rush add dart drift
 want select go rush rest
-error sub want vel
+# 右键按着：剑赶到来剑那一侧，紧贴着人挡；没有来剑就守在准星方向
+threat select incoming offset aim
+way unit threat
+post add home way
 gain num 15
+dash scale post gain
+guard add dash pilot
+wish select alt guard want
+error sub wish vel
 force scale error gain
 push force

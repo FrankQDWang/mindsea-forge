@@ -64,7 +64,7 @@ static class Kits
     {
         int code = Trials.Run(new[] { "check", kit });
         Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
-        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
+        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guard.Advice(Guard.Measure(Hands.Load(kit)), RightKey(kit))) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
         return code == 0;
     }
 
@@ -83,6 +83,8 @@ static class Kits
         .Select(c => Regex.Match(c, @"^(\S\S)[：:]\s*(.+)$")).Where(m => m.Success && Labels.Contains(m.Groups[1].Value))
         .Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
 
+    static string RightKey(string kit) => Scripts(kit).SelectMany(Keys).Where(k => k.Label == "右键").Select(k => k.Text).FirstOrDefault();
+
     public static void PrintKeys(string kit)
     {
         foreach (string f in Scripts(kit))
@@ -99,7 +101,9 @@ static class Kits
             foreach (var (label, text) in Touch.Facts(w)) Console.WriteLine($"    {label}：{text}");
         }
         if (real.HasBody) Console.WriteLine($"  body.mind\n    移动：按着方向键时，{real.Obeys:P0} 的时间照着走，其余由功法接管");
-        foreach (string m in Mismatches(kit, real)) Console.WriteLine("建议  " + m);
+        var guard = Guard.Measure(Hands.Load(kit));
+        Console.WriteLine("  " + Guard.Fact(guard));
+        foreach (string m in Mismatches(kit, real).Concat(Guard.Advice(guard, RightKey(kit)))) Console.WriteLine("建议  " + m);
     }
 
     static IEnumerable<string> Mismatches(string kit, Touch.Result real)
@@ -140,7 +144,7 @@ static class Kits
                 else if (code.Contains("held")) foreach (string l in new[] { "左键", "松开" }) if (!Has(l)) yield return $"{name}：缺少一行“# {l}：…”，告诉玩家会发生什么";
                 bool byBody = Scripts(kit).Any(s => !IsWeapon(s) && File.ReadAllLines(s).Any(l => l.Split('#')[0].Split(' ').Contains("alt")));     // the right key may move the person instead
                 if (!code.Contains("alt") && byBody && !Has("右键")) continue;
-                if (!code.Contains("alt")) yield return Has("右键") ? $"{name}：写了右键的说明，但没有用到 alt" : $"{name}：没有右键变招。用 alt 加一个，见手册“右键变招”";
+                if (!code.Contains("alt")) yield return Has("右键") ? $"{name}：写了右键的说明，但没有用到 alt" : $"{name}：没有用到 alt，按右键没有反应。右键是保护自己，写法见手册“右键护身”";
                 else if (!Has("右键")) yield return $"{name}：缺少一行“# 右键：…”，告诉玩家会发生什么";
             }
             else

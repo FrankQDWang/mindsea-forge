@@ -1,6 +1,6 @@
 mindsea/2
 # 重盾自己挡剑：哪边来剑就转到哪边
-# 自动：哪边来剑就挡哪边，平时守在准星方向
+# 自动：自动护身，平时守在准星方向
 threat select incoming offset aim
 line unit threat
 # 贴着人绕过去，不从人身上穿过

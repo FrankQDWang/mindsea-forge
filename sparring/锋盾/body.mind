@@ -1,7 +1,7 @@
 mindsea/2
 # 你决定人什么时候让开：点一下右键
 # 移动：听方向键；来剑贴身时顺势让开
-# 右键：点一下，近了后退，远了绕向灵脉
+# 右键：点一下，人让开：近了退，远了绕向灵脉
 away sub zero aim
 side cross away up
 dist len foe

@@ -2,7 +2,7 @@ mindsea/2
 # 重剑：预判对手去向的重击
 # 左键：按住，重剑追着对手打，灵力低了先收
 # 松开：停在头顶等着
-# 右键：重剑收回来，挡在准星指的方向
+# 右键：按住，重剑自动护身，来剑就挡
 speed num 13.6
 range len foe
 eta ratio range speed
@@ -12,9 +12,7 @@ line unit lead
 strike scale line speed
 above num 0.96
 over scale up above
-front scale aim above
-post select alt front over
-spot add home post
+spot add home over
 ease num 1.8
 back scale spot ease
 follow add back pilot
@@ -27,10 +25,16 @@ lift scale up step
 flag select resting lift zero
 save0 flag
 idle not held
-calm either idle alt
-halt either resting calm
+halt either resting idle
 want select halt follow strike
-error sub want vel
+# 右键按着：剑抢到来剑那一侧，紧贴着人挡；没有来剑就守在准星方向
+threat select incoming offset aim
+way unit threat
+post add home way
+dash scale post speed
+guard add dash pilot
+wish select alt guard want
+error sub wish vel
 gain num 35.8
 force scale error gain
 push force

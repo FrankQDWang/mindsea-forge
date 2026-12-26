@@ -2,31 +2,14 @@ mindsea/2
 # 先接来剑，再追着反击，追不追由你定
 # 左键：点一下，剑先挡住来剑，再追出去
 # 松开：继续追完；没在追就守在身前
-# 右键：剑马上停追，收回你身前
-between sub foe home
-line unit between
-spot add home line
-rest add spot pilot
-# 来剑现在在哪：上次感知的位置加上这段时间飞过的路
-moved scale relative age
-seen add offset moved
-threat add home seen
-# 来剑已经贴身就不撞了，免得连自己一起打
-touch num 1.53
-gone len seen
-outer lt touch gone
-fend both incoming outer
-speed num 9.52
-dash scale threat speed
-meet add dash relative
-block add meet pilot
+# 右键：马上停追，剑自动护身，来剑就挡
 toward unit foe
-# 追比挡快得多，这样按左键才值得
 fierce num 21.6
 rush scale toward fierce
 cut add rush drift
 # 按着左键时来了剑，才准追。追到碰着对手为止，松手也不停
 # r0 记着追击时离对手多远，没在追时是零
+touch num 1.53
 mark len r0
 still lt touch mark
 call both incoming held
@@ -35,8 +18,19 @@ free not alt
 chase both go free
 flag select chase foe zero
 save0 flag
+# 守：剑赶到来剑那一侧，紧贴着人挡；没有来剑就守在身前
+threat select incoming offset aim
+way unit threat
+warned both incoming go
+tight either warned alt
+side select tight way aim
+spot add home side
+ease num 14
+dash scale spot ease
+slow select tight dash spot
+rest add slow pilot
 fly select chase cut rest
-want select fend block fly
+want select tight rest fly
 error sub want vel
-force scale error speed
+force scale error ease
 push force

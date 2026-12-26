@@ -2,15 +2,14 @@ mindsea/2
 # 绕着对手转圈，找到空隙就从侧面切进去
 # 左键：按住，剑就绕到对手侧面刺
 # 松开：慢慢收回身边
-# 右键：和左键一起按，剑改从头顶切入
+# 右键：按住当手动盾，剑挡在准星方向
 toward unit foe
 range len foe
 ring num 4.07
 swirl cross up toward
 gap minus range ring
 pull scale toward gap
-turn select alt up swirl
-orbit add turn pull
+orbit add swirl pull
 glide scale orbit ring
 hover add glide drift
 # 在圈外、灵力够，就切进去，碰到为止
@@ -19,9 +18,8 @@ low num 0.45
 rich lt low qi
 ready both far rich
 armed both ready held
-touch num 1.2
 mark len r0
-still lt touch mark
+still lt low mark
 go either armed still
 flag select go foe zero
 save0 flag
@@ -29,11 +27,15 @@ speed num 20.3
 rush scale toward speed
 cut add rush drift
 fly select go cut hover
-ease num 1.5
-slow scale home ease
-back add slow pilot
-want select held fly back
-error sub want vel
+# 右键按着：剑紧贴着人，挡在准星方向
 gain num 14.8
+spot add home aim
+dash scale spot gain
+slow select alt dash home
+back add slow pilot
+free not alt
+hunt both held free
+want select hunt fly back
+error sub want vel
 force scale error gain
 push force

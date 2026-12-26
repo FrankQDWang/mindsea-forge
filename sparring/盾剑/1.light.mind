@@ -2,9 +2,8 @@ mindsea/2
 # 重剑挡住来剑时，轻剑从旁反刺
 # 左键：来剑近了或对手走近，轻剑就刺
 # 松开：这一下刺完，再停到身侧
-# 右键：不等机会，轻剑主动刺出去
-side cross up foe
-slot unit side
+# 右键：按住，轻剑也自动护身，两把一起挡
+slot cross up aim
 spot add home slot
 ease num 0.2
 back scale spot ease
@@ -17,12 +16,10 @@ low num 0.49
 rich lt low qi
 ready both cue rich
 armed both ready held
-bold both alt rich
-start either armed bold
 touch num 0.78
 mark len r0
 still lt touch mark
-go either start still
+go either armed still
 flag select go foe zero
 save0 flag
 toward unit foe
@@ -30,7 +27,14 @@ speed num 21.04
 rush scale toward speed
 cut add rush drift
 want select go cut rest
-error sub want vel
-gain num 10.6
+# 右键按着：剑赶到来剑那一侧，紧贴着人挡；没有来剑就守在准星方向
+threat select incoming offset aim
+way unit threat
+post add home way
+gain num 14
+dash scale post gain
+guard add dash pilot
+wish select alt guard want
+error sub wish vel
 force scale error gain
 push force

@@ -545,12 +545,12 @@ static partial class Card
         }
         else if (card.GetValueOrDefault("选择", "").StartsWith("没有"))
         {
-            var (idle, held, best, way) = Hands.Best(kit, foes);
+            var (idle, held, best, way) = Hands.Best(kit, all);
             Console.WriteLine($"\n核对：什么都不按 {idle:P0}，一直按住左键 {held:P0}，所有按法里最好的是“{way}” {best:P0}");
             if (best > Math.Max(idle, held) + .1) problems.Add($"其实挑时机有用：“{way}”明显更好，把它写成选择");
             if (held > idle + .1 && !card.Values.Any(t => t.Contains("左键"))) problems.Add("要按住左键才打得好，写进“平时”或“选择”");
             line = held > idle + .1 ? "按住左键，专心走位就好" : "不按键也行，专心走位就好";
-            detail = $"{(strong ? "强敌" : "陪练")}：按住左键赢 {held * 100:F0}%，不按键赢 {idle * 100:F0}%";
+            detail = $"{against}：按住左键赢 {held * 100:F0}%，不按键赢 {idle * 100:F0}%";
         }
         else
         {

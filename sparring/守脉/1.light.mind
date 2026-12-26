@@ -2,22 +2,27 @@ mindsea/2
 # 轻剑：追着对手预判出剑
 # 左键：按住，剑追着对手刺，灵力低了先收
 # 松开：停在头顶等着
-# 右键：剑收回来，挡在准星指的方向
+# 右键：按住，剑自动护身，哪边来剑挡哪边
 speed num 20.8
 range len foe
 eta ratio range speed
 ahead scale drift eta
 lead add foe ahead
-line unit lead
+# 先升到和对手一样高，再从侧面刺
+tall dot lead up
+rise scale up tall
+route add lead rise
+line unit route
 strike scale line speed
-above num 1.5
-over scale up above
-front scale aim above
-post select alt front over
-spot add home post
-ease num 2.25
-back scale spot ease
-follow add back pilot
+# 剑停的地方：平时在头顶；右键按着就赶到来剑那一侧，紧贴着人挡
+threat select incoming offset aim
+way unit threat
+side select alt way up
+spot add home side
+gain num 14
+dash scale spot gain
+slow select alt dash spot
+follow add slow pilot
 low num 0.3
 step num 0.0944
 mark len r0
@@ -31,6 +36,5 @@ calm either idle alt
 halt either resting calm
 want select halt follow strike
 error sub want vel
-gain num 14
 force scale error gain
 push force

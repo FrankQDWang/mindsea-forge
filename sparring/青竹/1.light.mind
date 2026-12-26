@@ -2,22 +2,25 @@ mindsea/2
 # 轻剑：剑速慢，打得轻，适合练手
 # 左键：按住，剑直刺对手
 # 松开：停在头顶等着
-# 右键：剑收回来，挡在准星指的方向
+# 右键：按住，剑自动护身，哪边来剑挡哪边
 line unit foe
 speed num 14
 strike scale line speed
 above num 1.5
 over scale up above
-front scale aim above
-post select alt front over
-spot add home post
+spot add home over
 ease num 3
 back scale spot ease
 follow add back pilot
-idle not held
-halt either idle alt
-want select halt follow strike
-error sub want vel
+want select held strike follow
+# 右键按着：剑抢到来剑那一侧，紧贴着人挡；没有来剑就守在准星方向
+threat select incoming offset aim
+way unit threat
+post add home way
+dash scale post speed
+guard add dash pilot
+wish select alt guard want
+error sub wish vel
 gain num 8
 force scale error gain
 push force

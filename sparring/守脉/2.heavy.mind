@@ -1,9 +1,9 @@
 mindsea/2
-# 重剑当盾：挡在自己和来剑之间，没有来剑时挡在对手方向
-# 自动：哪边来剑就挡哪边
-threat select incoming offset foe
+# 重剑当盾：哪边来剑就挡哪边
+# 自动：自动护身，平时守在准星方向
+threat select incoming offset aim
 line unit threat
-reach num 0.9
+reach num 1.2
 out scale line reach
 post add home out
 ease num 4.5

@@ -2,15 +2,13 @@ mindsea/2
 # 穿身而过，再折返回来
 # 左键：按住，剑来回穿刺，灵力低了先收
 # 松开：慢慢收回头顶
-# 右键：剑收回来，挡在准星指的方向
+# 右键：按住，剑自动护身，哪边来剑挡哪边
 speed num 11.3
 range len foe
 toward unit foe
 rush scale toward speed
 cut add rush drift
 # 刺到以后不回头，顺着原来的方向冲出去，拉开了再折返
-course unit vel
-past scale course speed
 touch num 0.643
 hit lt range touch
 room num 5.4
@@ -22,18 +20,21 @@ still both inside was
 passing either hit still
 flag select passing up zero
 save0 flag
-fly select passing past cut
-post select alt aim up
-spot add home post
-ease num 2
-back scale spot ease
-rest add back pilot
+# 右键按着：剑赶到来剑那一侧，紧贴着人挡；松开时停在头顶
+fly select passing vel cut
+threat select incoming offset aim
+way unit threat
+side select alt way up
+spot add home side
+gain num 14.2
+dash scale spot gain
+slow select alt dash spot
+rest add slow pilot
 spent lt qi low
 idle not held
 calm either idle alt
 halt either spent calm
 want select halt rest fly
 error sub want vel
-gain num 14.2
 force scale error gain
 push force
