@@ -116,7 +116,7 @@ static partial class Card
         public readonly int Side;
         public Arena W;
         bool left, right, coming, acted;
-        int tapUntil, wardUntil;
+        int tapUntil, tapped = -1000;
         readonly Queue<bool> seen = new();
 
         public Bout(Loadout mine, Loadout foe, int seed, int round, Rule rule)
@@ -165,7 +165,7 @@ static partial class Card
                     case "按左键": left = true; right = false; break;
                     case "松左键": left = false; tapUntil = 0; break;
                     // As in the game: a newer tap ends an older one, but not a key that is held down.
-                    case "按右键": right = true; if (!acted) wardUntil = W.Tick + Ward.Tap; if (rule.Before == "来剑点左键") { left = false; tapUntil = 0; } break;
+                    case "按右键": right = true; if (!acted) tapped = W.Tick; if (rule.Before == "来剑点左键") { left = false; tapUntil = 0; } break;
                     case "松右键": right = false; break;
                     case "后退": f.Move = Flat(-to); break;
                     case "上前": f.Move = Flat(to); break;
@@ -174,7 +174,7 @@ static partial class Card
                 }
             if (rule.Do == "施法") f.Cast = Ward.Cast(W, Side, act);       // only when the card says so
             acted = act;
-            (f.Held, f.Alt, f.Shield, f.Focus) = (left, right, right || W.Tick < wardUntil, 1);
+            (f.Held, f.Alt, f.Shield, f.Focus) = (left, right, right || W.Tick < tapped + Ward.Tap(W, Side), 1);
             InputFrame g = AgentPilot.Read(W, 1 - Side);
             W.Step(Side == 0 ? f : g, Side == 0 ? g : f);
             Watch();
@@ -465,6 +465,9 @@ static partial class Card
 
     const string Loosely = "隔|不时|随时|经常|不用等";
 
+    /// <summary>Whether a player would feel the difference: 15 more wins in a hundred, and 10 against opponents the moment was not chosen on.</summary>
+    static bool Plainly(Verdict v) => v.With - v.Mindless >= .15 && (v.NewMargin <= 0 || v.NewWith - v.NewMindless >= .1);
+
     static string Sum(Verdict v)
     {
         string plain = v.Way == "什么都不按" ? "不按键" : "只按住左键";
@@ -603,7 +606,7 @@ static partial class Card
             if (v.Worth == Worth.Always && !loosely && !strict) problems.Add($"不用等时机。写进“平时”，“选择”写“没有…”，“核对”写成“{rule.Before}；一直；{rule.Do}；{rule.Text}；{rule.Cost}”；想让玩家省事，也可以把“时机”写成“隔几秒一次，不用等信号”，或让能力自己做");
             if (v.Worth == Worth.Often && !loosely && !strict) problems.Add("时机不用准。“时机”写成“隔几秒一次，不用等信号”之类，别让玩家白白盯着");
             if (v.Worth > Worth.Always && v.Slow < v.Mindless + (v.With - v.Mindless) / 3) Console.WriteLine("  反应慢半拍好处就没了。时机最好换成更早看得到的信号");
-            line = v.Worth switch { Worth.Nothing => "看准了做也不会多赢，图个变化", Worth.Often or Worth.Always => strict ? "做了更容易赢，打强敌要看准" : "做了更容易赢，早晚都行", _ => "看准时机做，明显更容易赢" };
+            line = v.Worth switch { Worth.Nothing => "看准了做也不会多赢，图个变化", Worth.Often or Worth.Always => strict ? "做了更容易赢，打强敌要看准" : "做了更容易赢，早晚都行", _ => Plainly(v) ? "看准时机做，明显更容易赢" : "看准时机做，会好一点" };
             detail = $"{against} {v.Fights} 场：{Sum(v)}，错开时机赢 {v.Shifted * 100:F0}%";
         }
         foreach (string p in problems) Console.WriteLine("不符  " + p);

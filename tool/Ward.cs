@@ -7,13 +7,14 @@ using Mindsea;
 
 /// <summary>
 /// The shield of qi and the spell that is fed before it flies. In the game the right mouse key raises the shield:
-/// a tap keeps it up for half a second, holding the key for as long as it is held, and the weapons strike on.
+/// a tap keeps it up for half a second, or three when it covers all sides, holding the key for as long as it is held, and the weapons strike on.
 /// A shield gathered on one side tires: it pays to raise it when a sword comes, not to leave it up.
 /// </summary>
 static class Ward
 {
     public const string ShieldFile = "shield.self.mind", ChargeFile = "spell.charge.mind";
-    public const int Tap = 30;      // ticks
+/// <summary>How long a tap keeps the shield up, in ticks. The game looks at where the shield is gathered, too.</summary>
+    public static int Tap(Arena w, int side) => w.ShieldAt[side].Length() > .05f ? 30 : 180;
     const int Rounds = 6, Late = 15;       // ticks to see it and press
 
     /// <summary>Whether the right key does something to the shield. Its script reads that key as "held".</summary>
@@ -72,13 +73,13 @@ static class Ward
         Spawn.Place(w, 8 + seed / 2 % 3 * 4);
         AgentPilot.Reaction own = new(), other = new();
         double hurt = 0;
-        int since = 0, until = 0;
+        int since = 0, tapped = -1000;
         while (!w.Finished)
         {
             InputFrame a = AgentPilot.Read(w, me, 1, own), b = AgentPilot.Read(w, 1 - me, 1, other);
             since = Coming(w, me) ? since + 1 : 0;
-            if (since == Late) until = w.Tick + Tap;
-            a.Shield = right ?? (w.Tick < until || since >= Late);
+            if (since == Late) tapped = w.Tick;
+            a.Shield = right ?? (w.Tick < tapped + Tap(w, me) || since >= Late);
             if (me == 0) w.Step(a, b); else w.Step(b, a);
             for (int i = 0; i < w.ImpactCount; i++) if (w.Impacts[i].Body == me && w.Impacts[i].Other % 2 != me && w.Impacts[i].Other >= 0) hurt += w.Impacts[i].Damage;
         }
