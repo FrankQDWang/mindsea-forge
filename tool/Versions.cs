@@ -16,7 +16,7 @@ static class Versions
 
     static bool IsWork(string kit) => Path.GetDirectoryName(Path.GetFullPath(kit)) == Path.GetFullPath(Works);
 
-    static string[] Parts(string kit) => Directory.GetFiles(kit).Where(f => f.EndsWith(".mind") || Path.GetFileName(f) is "note.md" or "looks.txt" or Card.FileName).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+    static string[] Parts(string kit) => Directory.GetFiles(kit).Where(Kits.Belongs).OrderBy(f => f, StringComparer.Ordinal).ToArray();
 
     static string Print(string kit)
     {

@@ -36,6 +36,9 @@ static class Program
                                                 各版和同一批对手打，看哪版更好
         forge back <名字> [版本号]              退回旧版，不写版本号就是上一版；现在的样子也会存好
         forge publish <名字>                    检查后放进游戏
+        forge share <名字> [部件…] [--by 署名] [--as 新名字] [--to 文件夹]
+                                                存成一个文件，发给别人用。只给其中几件就写部件，如 1 talisman2
+        forge take <文件> [--as 新名字]         收下别人发来的文件，检查后放进游戏，不会盖掉已有的
         forge list                              列出能用的名字
         forge install [--to 文件夹]             把创造台放进 ~/MindSea，不动玩家已有的招式
         forge play                              由 Agent 自己启动，用来连上游戏、上场打，不用手动运行
@@ -64,7 +67,7 @@ static class Program
             if (!args[i].StartsWith("--")) { words.Add(args[i]); continue; }
             string key = args[i];
             if (key is "--right" or "--find" or "--practice" or "--hands") { options[key] = null; continue; }
-            if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every" or "--to" or "--level")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
+            if (key is not ("--vs" or "--hold" or "--start" or "--end" or "--every" or "--to" or "--level" or "--by" or "--as")) throw new Stop($"没有 {key} 这个选项，不带参数运行 forge 可看说明");
             options[key] = new List<string>();
             // --vs takes every following name, the others take one number.
             while (i + 1 < args.Length && !args[i + 1].StartsWith("--") && (key == "--vs" || options[key].Count == 0)) options[key].Add(args[++i]);
@@ -83,10 +86,14 @@ static class Program
         if (verb == "play") { Play.Run().GetAwaiter().GetResult(); return 0; }
         if (verb == "list") { Kits.List(); return 0; }
         if (verb == "review") { Reports.Review(words.ElementAtOrDefault(1), Number("--start", 0), Number("--end", 600), Number("--every", 1)); return 0; }
-        if (verb is not ("check" or "keys" or "try" or "hands" or "trace" or "tune" or "card" or "exam" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
+        string Word(string key) => options.TryGetValue(key, out var v) ? v[0] : null;
+        if (verb is not ("share" or "take") && (options.ContainsKey("--by") || options.ContainsKey("--as"))) throw new Stop("--by 和 --as 只能和 share、take 一起用");
+        if (verb == "take") { Share.Take(words.ElementAtOrDefault(1) ?? throw new Stop("take 后面要写文件"), Word("--as")); return 0; }
+        if (verb is not ("check" or "share" or "keys" or "try" or "hands" or "trace" or "tune" or "card" or "exam" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
         if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
 
         string kit = Kits.Find(words[1]);
+        if (verb == "share") { Share.Give(kit, words.Skip(2).ToList(), Word("--as"), Word("--by"), Word("--to")); return 0; }
         List<string> foes = options.TryGetValue("--vs", out var named) ? named.SelectMany(Kits.Rivals).ToList() : Kits.Sparring();
         void Fly(string kit)
         {

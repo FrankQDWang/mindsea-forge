@@ -4,3 +4,4 @@ __pycache__/
 tool/obj/
 tool/bin/
 versions/
+shared/

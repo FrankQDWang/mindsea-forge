@@ -20,6 +20,9 @@ static class Kits
         return Directory.GetCurrentDirectory();
     }
 
+    /// <summary>The files that make a kit. Anything else in its folder stays behind.</summary>
+    public static bool Belongs(string file) => file.EndsWith(".mind") || Path.GetFileName(file) is "note.md" or "looks.txt" or Card.FileName or Share.FromFile;
+
     static IEnumerable<string> Shelves => new[] { Path.Combine(Root, "works"), Path.Combine(Root, "sparring"), Path.Combine(Root, "strong"), Path.Combine(Root, "versions"), Game, Path.Combine(Root, "core", "Tests~", "Loadouts") };
 
     static bool IsKit(string path) => Directory.Exists(path) && Directory.EnumerateFiles(path, "*.mind").Any();
@@ -40,6 +43,9 @@ static class Kits
             if (IsKit(p)) return Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
         throw new Stop($"找不到配置 {name}。新的要先写在 {Path.Combine(Root, "works", name)}");
     }
+
+    /// <summary>Every kit of this name, wherever it is.</summary>
+    public static IEnumerable<string> Shelved(string name) => Shelves.Select(s => Path.Combine(s, name)).Where(IsKit);
 
     public static string Name(string kit) => Path.GetFileName(kit);
 
@@ -226,10 +232,18 @@ static class Kits
         if (!Check(kit)) throw new Stop("还不能上场，没有放进游戏");
         Versions.Keep(kit);
         if (Path.GetFullPath(target) == kit) throw new Stop("它已经在游戏的文件夹里了");
+        Place(kit, name);
+        Console.WriteLine($"已放进游戏：{target}\n回到游戏的备战界面就能选到");
+    }
+
+    /// <summary>Puts a checked kit into the game folder in one move. One of the same name is kept in .old.</summary>
+    public static void Place(string kit, string name)
+    {
+        string target = Path.Combine(Game, name);
         Directory.CreateDirectory(Game);
         string fresh = Path.Combine(Game, ".new-" + Guid.NewGuid().ToString("N"));      // the game skips names starting with a dot
         Directory.CreateDirectory(fresh);
-        foreach (string f in Directory.GetFiles(kit).Where(f => f.EndsWith(".mind") || Path.GetFileName(f) is "note.md" or "looks.txt" or Card.FileName))
+        foreach (string f in Directory.GetFiles(kit).Where(Belongs))
             File.Copy(f, Path.Combine(fresh, Path.GetFileName(f)));
         if (Directory.Exists(target))
         {
@@ -239,6 +253,5 @@ static class Kits
             Console.WriteLine("旧的一版收在 " + old);
         }
         Directory.Move(fresh, target);
-        Console.WriteLine($"已放进游戏：{target}\n回到游戏的备战界面就能选到");
     }
 }
