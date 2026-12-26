@@ -109,7 +109,7 @@ static class Kits
             var keys = Keys(Path.Combine(kit, w.File));
             foreach (string m in Touch.Mismatches(w, label => keys.FirstOrDefault(k => k.Label == label).Text)) yield return m;
         }
-        if (real.HasBody && real.Obeys < .5)
+        if (real.HasBody && real.Obeys < .5 && Touch.Reads(File.ReadAllText(Path.Combine(kit, "body.mind")), "stick"))
             yield return $"body.mind：按着方向键时只有 {real.Obeys:P0} 的时间照着走。让方向键优先，或在“移动”里写明什么时候会接管";
     }
 
@@ -147,10 +147,12 @@ static class Kits
             {
                 string label = name == "body.mind" ? "移动" : name == "spell.mind" ? "施法" : "自动";
                 bool byKey = label == "自动" && new[] { ("held", "左键"), ("alt", "右键") }.Any(k => code.Contains(k.Item1) && Has(k.Item2));
-                if (!Has(label) && !byKey) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
+                bool deaf = name == "body.mind" && !code.Contains("stick");
+                if (!Has(label) && !byKey && !deaf) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
                 foreach (var (word, key) in new[] { ("held", "左键"), ("alt", "右键") })
                     if (code.Contains(word) && !Has(key)) yield return $"{name}：用到了 {word}，却缺少一行“# {key}：…”，玩家不知道按键还会影响它";
-                if (name == "body.mind" && !code.Contains("stick")) yield return $"{name}：没有用到 stick，玩家的移动键会失效";
+                if (deaf) yield return $"{name}：没有用到 stick，按方向键人不会听，玩家很难靠走位取胜。加法见手册“听玩家的”" +
+                    (keys.Any(k => k.Label == "移动" && Regex.IsMatch(k.Text, "不听|不起作用|没有用|没用|无效")) ? "" : "。故意这样也能上场，但要写一行“# 移动：方向键不起作用，人自己走”告诉玩家");
             }
         }
         if (!File.Exists(Path.Combine(kit, "note.md"))) yield return "缺少 note.md：第一行写“# 名字”，下面一两句介绍整套";
