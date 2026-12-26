@@ -71,7 +71,6 @@ static class Play
                 return await Ask("tools/list", new JsonObject()) ?? new JsonObject { ["tools"] = offline["tools"].DeepClone() };
             case "tools/call":
                 if (await Ask("tools/call", input) is { } result) return result;
-                if ((string)input["name"] == "rehearse") return Text("游戏没开，还不能模拟。请用户打开游戏，停在备战界面，再调用 rehearse", true);
                 if ((string)input["name"] != "join") return Text("游戏没开，或者刚刚关掉了。请用户打开游戏，再调用 join", true);
                 // Joining takes the game up to 40 seconds by itself, so that is left for the next call.
                 for (int i = 0; i < OpenWait; i++)

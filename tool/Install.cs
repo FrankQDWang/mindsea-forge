@@ -14,15 +14,13 @@ static class Install
         return new[]
         {
             (".mcp.json", $$"""{ "mcpServers": { "mindsea": { "type": "stdio", "command": {{json}}, "args": ["play"] } } }"""),
-            (".claude/settings.json", """{ "permissions": { "allow": ["mcp__mindsea__rehearse", "mcp__mindsea__join", "mcp__mindsea__act"] } }"""),
+            (".claude/settings.json", """{ "permissions": { "allow": ["mcp__mindsea__join", "mcp__mindsea__act"] } }"""),
             (".codex/config.toml", $"""
                 # Codex 只在你信任这个文件夹时读取这里。
                 [mcp_servers.mindsea]
                 command = {json}
                 args = ["play"]
                 default_tools_approval_mode = "approve"
-                # 模拟对局最多算 40 秒，加上等待会超过默认的 60 秒
-                tool_timeout_sec = 90
                 """),
             (".agents/mcp_config.json", $$"""{ "mcpServers": { "mindsea": { "command": {{json}}, "args": ["play"] } } }"""),
         };

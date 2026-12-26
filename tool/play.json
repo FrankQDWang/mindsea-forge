@@ -1,37 +1,6 @@
 {
-  "instructions": "识海是一款 3D 斗法游戏。你操纵场上的一个人物。有时间就先用 rehearse 模拟：不带参数调用一次，看双方的配置和内置 Agent 的成绩，再试几套打法，看着结果改，三到六次就够。然后调用 join 等开打。然后不停地调用 act：每次下一道战术，等几秒，返回最新战况。你管战术，瞄准、躲闪和剑怎么飞由功法执行。命令一直有效，直到你改它。战斗不会停下来等你想，所以每次想得短一点。超过 15 秒没有新命令，内置 Agent 会先替你打。来不及想的事写进 reflex：几种情况和各自的应变，每秒看几次战况，符合哪种就先照哪种打，都不符合就照你的命令打。status 是 over 时这一场结束。",
+  "instructions": "识海是一款 3D 斗法游戏。你操纵场上的一个人物。先调用 join 等开打，拿到规则和双方的配置。然后不停地调用 act：每次下一道战术，等几秒，返回最新战况。你管战术，瞄准、躲闪和剑怎么飞由功法执行。命令一直有效，直到你改它。战斗不会停下来等你想，所以每次想得短一点。超过 15 秒没有新命令，内置 Agent 会先替你打。来不及想的事写进 reflex：几种情况和各自的应变，每秒看几次战况，符合哪种就先照哪种打，都不符合就照你的命令打。status 是 over 时这一场结束。",
   "tools": [
-    {
-      "name": "rehearse",
-      "description": "开打前快进模拟，看一套打法值不值得用。只在备战时能用，用的是现在选好的双方配置。每套最多打 60 场，起始位置各不相同，每套要几秒，返回胜率、怎么输的、每条应变占的时间，还有内置 Agent 打同样这些场的成绩（built_in）。不带 plans 调用，返回规则和双方配置。找不到比 built_in 更好的，就用它的打法：move 听功法、strike 强攻、alt false、cast true、没有应变。",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "side": {
-            "type": "string",
-            "description": "替哪一方试。不写就是留给 Agent 的那一方",
-            "enum": [
-              "我方",
-              "对手"
-            ]
-          },
-          "plans": {
-            "type": "array",
-            "maxItems": 4,
-            "description": "一次最多 4 套。每套写 move、strike、alt、cast、weapon、reflex，意思和 act 的一样，没写的就是 built_in 的打法。reflex 的 when 只能用固定说法",
-            "items": {
-              "type": "object"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "openWorldHint": false
-      }
-    },
     {
       "name": "join",
       "description": "上场。等到有一场开打、而且有一方留给你，就返回规则、双方配置和当前战况。游戏没开时会先等它打开。最多等 40 秒，返回 waiting 时再调用一次。",
