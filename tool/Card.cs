@@ -474,11 +474,12 @@ static partial class Card
     public static string Unmeasured(string file) => Path.GetFileName(file) != FileName ? File.ReadAllText(file) :
         string.Join("\n", File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|详情|印记)[：:]")));
 
-    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording. Draft.13 only added shields and fed spells: other fights go as before.</summary>
+    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording. The version is the last one that changed fights between kits like this one: 13 only added shields and fed spells, 14 forging.</summary>
     static string Seal(string kit, string claim)
     {
-        var all = new StringBuilder(File.Exists(Path.Combine(kit, Ward.ShieldFile)) || File.Exists(Path.Combine(kit, Ward.ChargeFile)) ? Laws.Draft02.Version : "0.2-draft.12").Append('\n').Append(claim);
-        foreach (string f in Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal))
+        string[] files = Kits.Moves(kit);
+        var all = new StringBuilder(files.Any(f => f.EndsWith(Blueprints.Extension)) ? "0.2-draft.14" : files.Any(f => Path.GetFileName(f) is Ward.ShieldFile or Ward.ChargeFile) ? "0.2-draft.13" : "0.2-draft.12").Append('\n').Append(claim);
+        foreach (string f in files)
             all.Append('\n').Append(Path.GetFileName(f)).Append('\n').AppendJoin('\n', File.ReadAllLines(f).Select(l => string.Join(" ", l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries))).Where(l => l != ""));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())))[..12].ToLowerInvariant();
     }

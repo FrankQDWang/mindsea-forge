@@ -35,6 +35,9 @@ static class Program
         forge compare <名字> [版本号…] [--vs 对手…]
                                                 各版和同一批对手打，看哪版更好
         forge back <名字> [版本号]              退回旧版，不写版本号就是上一版；现在的样子也会存好
+        forge craft <图纸>…                     推演一张图纸会炼出什么剑，长处短处各是什么。不花钱，随便试
+                                                图纸可以是文件、存好的名字，或直接写 料 寒铁 1 精铁 0.5 工 养灵
+        forge check|publish|share 图纸 <图纸>   检查图纸、放进游戏、存成文件送人
         forge publish <名字>                    检查后放进游戏
         forge share <名字> [部件…] [--by 署名] [--as 新名字] [--to 文件夹]
                                                 存成一个文件，发给别人用。只给其中几件就写部件，如 1 talisman2
@@ -89,6 +92,20 @@ static class Program
         string Word(string key) => options.TryGetValue(key, out var v) ? v[0] : null;
         if (verb is not ("share" or "take") && (options.ContainsKey("--by") || options.ContainsKey("--as"))) throw new Stop("--by 和 --as 只能和 share、take 一起用");
         if (verb == "take") { Share.Take(words.ElementAtOrDefault(1) ?? throw new Stop("take 后面要写文件"), Word("--as")); return 0; }
+        if (verb == "craft")
+        {
+            var found = Blueprints.Find(words.Skip(1).ToList());
+            if (found.Count == 0) throw new Stop($"找不到图纸 {words[1]}");
+            return found.Select(Blueprints.Tell).ToList().All(made => made) ? 0 : 1;
+        }
+        if (words.ElementAtOrDefault(1) == Blueprints.Word)
+        {
+            Blueprints.Found one = Blueprints.One(words.Skip(2).ToList());
+            if (verb == "check") return Blueprints.Tell(one) ? 0 : 1;
+            if (verb == "publish") { Blueprints.Publish(one); return 0; }
+            if (verb == "share") { Share.Give(one, Word("--as"), Word("--by"), Word("--to")); return 0; }
+            throw new Stop("图纸只能用 craft、check、publish、share");
+        }
         if (verb is not ("check" or "share" or "keys" or "try" or "hands" or "trace" or "tune" or "card" or "exam" or "publish" or "versions" or "compare" or "back")) throw new Stop($"没有 {verb} 这个命令，不带参数运行 forge 可看说明");
         if (words.Count < 2) throw new Stop($"{verb} 后面要写配置的名字，forge list 可以列出来");
 

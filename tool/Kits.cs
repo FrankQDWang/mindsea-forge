@@ -21,7 +21,11 @@ static class Kits
     }
 
     /// <summary>The files that make a kit. Anything else in its folder stays behind.</summary>
-    public static bool Belongs(string file) => file.EndsWith(".mind") || Path.GetFileName(file) is "note.md" or "looks.txt" or Card.FileName or Share.FromFile;
+    public static bool Belongs(string file) => Fights(file) || Path.GetFileName(file) is "note.md" or "looks.txt" or Card.FileName or Share.FromFile;
+
+    /// <summary>The files that decide a fight, not only what is said about it.</summary>
+    public static bool Fights(string file) => file.EndsWith(".mind") || file.EndsWith(Blueprints.Extension);
+    public static string[] Moves(string kit) => Directory.GetFiles(kit).Where(Fights).OrderBy(f => f, StringComparer.Ordinal).ToArray();
 
     static IEnumerable<string> Shelves => new[] { Path.Combine(Root, "works"), Path.Combine(Root, "sparring"), Path.Combine(Root, "strong"), Path.Combine(Root, "versions"), Game, Path.Combine(Root, "core", "Tests~", "Loadouts") };
 
@@ -54,6 +58,7 @@ static class Kits
         foreach (var (label, shelf) in new[] { ("自己的创造", "works"), ("陪练", "sparring"), (StrongName, "strong") })
             Console.WriteLine($"{label}：{string.Join(" ", On(Path.Combine(Root, shelf)).Select(Name))}");
         Console.WriteLine($"已放进游戏：{string.Join(" ", On(Game).Select(Name))}");
+        if (Blueprints.Names.Any()) Console.WriteLine($"图纸：{string.Join(" ", Blueprints.Names)}");
         foreach (string kit in On(Game))
         {
             // Kits made under older laws, and parts that are only there to be mixed.
@@ -70,7 +75,8 @@ static class Kits
     {
         int code = Trials.Run(new[] { "check", kit });
         Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
-        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guards(kit).Advice).Concat(Field.In(kit) ? Field.Advice(Field.Measure(kit, Sparring())) : Array.Empty<string>()) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
+        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guards(kit).Advice).Concat(Blueprints.Advice(kit)).Concat(Field.In(kit) ? Field.Advice(Field.Measure(kit, Sparring())) : Array.Empty<string>()) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
+        foreach (string f in Moves(kit).Where(f => f.EndsWith(Blueprints.Extension)).Where(_ => code == 0)) Blueprints.Tell(new(Path.GetFileName(f), File.ReadAllText(f)));
         return code == 0;
     }
 
@@ -222,6 +228,7 @@ static class Kits
             string copy = Directory.CreateDirectory(Path.Combine(bench, Name(kit))).FullName;
             foreach (string f in Scripts(kit))
                 File.WriteAllText(Path.Combine(copy, Path.GetFileName(f)), Regex.Replace(File.ReadAllText(f), @"\b(held|alt)\b", m => m.Value == "alt" ? "held" : "alt"));
+            foreach (string f in Moves(kit).Except(Scripts(kit))) File.Copy(f, Path.Combine(copy, Path.GetFileName(f)));
             use(copy);
         }
         finally { Directory.Delete(bench, true); }

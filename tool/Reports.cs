@@ -58,7 +58,7 @@ static class Reports
             text.Add($"  符咒 {i + 1}：每场触发 {Mean(pairs.Select(p => (double)p.Me.Talismans[i].GetArrayLength())):F1} 次");
         string hurt = HurtBy(pairs.Select(p => p.Me), n);
         if (hurt != "") text.Add("  受伤来自：" + hurt);
-        text.Add($"  灵力平均 {Mean(pairs.Select(p => p.Me.AverageQi)):P0}，耗尽的时间占 {Mean(pairs.Select(p => p.Me.OutOfQi)):P0}");
+        text.Add($"  灵力平均 {Mean(pairs.Select(p => p.Me.AverageQi)):P0}，耗尽的时间占 {Mean(pairs.Select(p => p.Me.OutOfQi)):P0}{(Mean(pairs.Select(p => p.Me.OutOfForce)) is > .3 and double f ? $"，推力不够的时间占 {f:P0}" : "")}");
         return (won, lost, n, string.Join("\n", text), pairs.SelectMany(p => p.Me.Weapons).ToList());
     }
 
@@ -106,7 +106,7 @@ static class Reports
             string Copy(int i)
             {
                 string copy = Directory.CreateDirectory(Path.Combine(bench, i.ToString(), name)).FullName;
-                foreach (string f in Directory.GetFiles(kit, "*.mind")) File.Copy(f, Path.Combine(copy, Path.GetFileName(f)));
+                foreach (string f in Kits.Moves(kit)) File.Copy(f, Path.Combine(copy, Path.GetFileName(f)));
                 for (int k = 0; k < plan.Count; k++)
                     foreach (string f in plan[k].Files)
                         File.WriteAllText(Path.Combine(copy, f), plan[k].Line.Replace(File.ReadAllText(Path.Combine(copy, f)), $"{plan[k].Name} num {all[i][k]}"));

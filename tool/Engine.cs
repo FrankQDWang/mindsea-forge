@@ -34,6 +34,7 @@ sealed class Side
     public double VeinHeld { get; set; }
     public double AverageQi { get; set; }
     public double OutOfQi { get; set; }
+    public double OutOfForce { get; set; }
     // Only in records made by the game.
     public string PlayedBy { get; set; }
     public string SpellFrom { get; set; }

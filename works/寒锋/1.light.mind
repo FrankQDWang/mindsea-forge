@@ -1,0 +1,34 @@
+mindsea/2
+# 寒剑一趟趟刺过去再收回来
+# 左键：点一下刺一剑，按住就一趟趟地刺
+# 松开：这一下刺完，剑回到头顶等着
+speed num 15
+range len foe
+lift num 1.8
+slot scale up lift
+spot add home slot
+ease num 3
+back scale spot ease
+rest add back pilot
+# 剑回到位、灵力够，才起下一剑，碰到为止
+away len spot
+near num 1.2
+set lt away near
+low num 0.25
+rich lt low qi
+ready both set rich
+armed both ready held
+touch num 0.8
+mark len r0
+still lt touch mark
+go either armed still
+flag select go foe zero
+save0 flag
+toward unit foe
+rush scale toward speed
+cut add rush drift
+want select go cut rest
+error sub want vel
+gain num 14
+force scale error gain
+push force

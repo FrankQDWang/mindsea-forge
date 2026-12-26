@@ -1,0 +1,42 @@
+mindsea/2
+# 重剑退开攒够了灵力，再笔直撞过去
+# 左键：重剑离远了、灵力够，就笔直撞过去
+# 松开：这一下撞完，就顺着滑出去等着
+# 横着的偏差狠狠改，往前的力慢慢加：力气先用来对准
+toward unit foe
+rel sub vel drift
+pace dot rel toward
+ahead scale toward pace
+stray sub ahead rel
+steer num 60
+fix scale stray steer
+speed num 29
+short minus speed pace
+gain num 3
+part mul short gain
+thrust scale toward part
+sum add thrust fix
+# 离得够远、灵力够才出发，撞到为止
+dist len foe
+gap num 6
+away lt gap dist
+low num 0.3
+rich lt low qi
+ready both away rich
+set both ready held
+mark len r0
+touch num 0.95
+still lt touch mark
+flag select still foe zero
+begin select set foe flag
+save0 begin
+go either set still
+# 撞完不刹车，顺着滑出去，正好拉开距离，也省灵力
+# 离人太远会失控，快到时往回拉
+reach len home
+leash num 17
+gone lt leash reach
+pull scale home gain
+back select gone pull zero
+drive select go sum back
+push drive

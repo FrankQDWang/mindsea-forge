@@ -25,7 +25,7 @@ static class Versions
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())));
     }
 
-    static string Moves(string kit) => string.Join("\n", Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal)
+    static string Moves(string kit) => string.Join("\n", Kits.Moves(kit)
         .Select(f => Path.GetFileName(f) + "\n" + string.Join("\n", File.ReadAllLines(f).Select(l => l.Split('#')[0].Trim()).Where(l => l != ""))));
 
     static List<(int Number, string Folder)> Of(string name) => !Directory.Exists(Shelf) ? new() :

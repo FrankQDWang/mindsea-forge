@@ -25,7 +25,7 @@ static class Dodge
 
     public static List<Blows> Measure(Loadout mine)
     {
-        int[] heavy = Enumerable.Range(0, mine.Weapons.Length).Where(i => mine.Weapons[i].Material.Mass >= Heavy).ToArray();
+        int[] heavy = Enumerable.Range(0, mine.Weapons.Length).Where(i => Blueprints.Made(mine.Weapons[i]).Mass >= Heavy).ToArray();
         if (heavy.Length == 0) return new();
         var places = (from d in new[] { 8f, 10, 12, 14 } from h in new[] { 0f, 1.5f, 3 } select (d, h)).ToArray();
         var seen = Engine.Map(places, p => Watch(mine, p.d, p.h)).SelectMany((l, i) => l.Select(b => (Place: places[i], Blow: b))).ToArray();
@@ -80,7 +80,7 @@ static class Dodge
             Step(w, default);
             for (int i = 0; i < n; i++)
             {
-                if (mine.Weapons[i].Material.Mass < Heavy) continue;
+                if (Blueprints.Made(mine.Weapons[i]).Mass < Heavy) continue;
                 Body b = w.B[2 + 2 * i];
                 V to = w.B[1].P - b.P;
                 float closing = V.Dot(b.Velocity - w.B[1].Velocity, V.Normalize(to));
