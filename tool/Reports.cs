@@ -28,7 +28,7 @@ static class Reports
         ["foe pilot"] = "对手", ["foe weapon"] = "对手的兵器", ["foe spell"] = "对手的灵团", ["own weapon"] = "自己的兵器", ["own pilot"] = "自己",
     };
 
-    static (int Won, int Lost, int Total, string Text) Report(string name, string foe, List<Fight> fights)
+    static (int Won, int Lost, int Total, string Text, List<Weapon> Weapons) Report(string name, string foe, List<Fight> fights)
     {
         var pairs = fights.Select(f => Sides(f, name)).ToList();
         int n = fights.Count, won = fights.Count(f => f.Winner == name), lost = fights.Count(f => f.Winner == foe);
@@ -58,7 +58,7 @@ static class Reports
         string hurt = HurtBy(pairs.Select(p => p.Me), n);
         if (hurt != "") text.Add("  受伤来自：" + hurt);
         text.Add($"  灵力平均 {Mean(pairs.Select(p => p.Me.AverageQi)):P0}，耗尽的时间占 {Mean(pairs.Select(p => p.Me.OutOfQi)):P0}");
-        return (won, lost, n, string.Join("\n", text));
+        return (won, lost, n, string.Join("\n", text), pairs.SelectMany(p => p.Me.Weapons).ToList());
     }
 
     static List<string> Others(string kit, List<string> foes)
@@ -73,6 +73,10 @@ static class Reports
         foreach (var r in results) Console.WriteLine(r.Text);
         int won = results.Sum(r => r.Won), lost = results.Sum(r => r.Lost);
         Console.WriteLine($"总计：{won} 胜 {lost} 负 {results.Sum(r => r.Total) - won - lost} 平");
+        // A weapon that hardly ever strikes, such as a shield, is not trying to hit.
+        foreach (var w in results.SelectMany(r => r.Weapons).GroupBy(w => w.File))
+            if (w.Sum(x => x.NearMisses) > w.Sum(x => x.Hits) && w.Average(x => x.Hits + x.NearMisses) > 5)
+                Console.WriteLine($"建议  {w.Key}：擦过未中（每场 {w.Average(x => x.NearMisses):F0} 次）比命中（{w.Average(x => x.Hits):F0} 次）还多。要是本来就该打中，照手册“出击时对得准”试一试");
     }
 
     /// <summary>Tries every combination of the given numbers and ranks them by fights won. Life left only breaks ties: a kit that wins by the vein often ends up behind on life.</summary>
