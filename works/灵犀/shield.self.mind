@@ -1,0 +1,10 @@
+mindsea/3
+# 灵盾自己认来剑，朝它那一侧多堆一些灵气
+# 自动：来剑近身就撑起来，不用你管，更费灵力
+# 右键：提前撑起自动护身，照样能出剑
+part num 0.35
+line unit offset
+to scale line part
+on either incoming held
+when on
+push to

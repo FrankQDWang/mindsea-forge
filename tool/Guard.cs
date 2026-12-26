@@ -54,7 +54,7 @@ static class Guard
         while (w.Tick < Start + 360 && !w.Finished)
         {
             V aim = V.Normalize(w.B[1].P - w.B[0].P);
-            w.Step(new InputFrame { Aim = aim, Focus = 1, Alt = w.Tick >= press }, new InputFrame { Aim = -aim, Focus = 1, Held = w.Tick >= Start });
+            w.Step(new InputFrame { Aim = aim, Focus = 1, Alt = w.Tick >= press, Shield = w.Tick >= press }, new InputFrame { Aim = -aim, Focus = 1, Held = w.Tick >= Start });
             for (int i = 0; i < w.ImpactCount; i++)
             {
                 Impact hit = w.Impacts[i];
@@ -74,6 +74,12 @@ static class Guard
     {
         if (g.Raised < Tries / 2)
             yield return $"右键：所有招式的右键都是保护自己，这一套按住了却护不住，{Tries} 把飞来的快剑只挡住或躲开 {g.Raised} 把，最好有一半。写法见手册“右键护身”";
+        foreach (string s in Kind(says)) yield return s;
+    }
+
+    /// <summary>Whether the words about the right key say which kind of defence it is.</summary>
+    public static IEnumerable<string> Kind(string says)
+    {
         if (says != null && !Kinds.Any(says.Contains))
             yield return "右键：说明里没写是哪一种防御。写清是“护罩”“自动护身”“手动盾”，还是人“让开”，见手册“右键护身”";
     }

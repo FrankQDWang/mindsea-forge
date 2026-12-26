@@ -51,8 +51,9 @@ static class Reports
         {
             var bursts = pairs.SelectMany(p => p.Me.Bursts).ToList();
             var reach = bursts.SelectMany(b => b.Reached.Distinct()).GroupBy(r => r).Select(g => $"{Reached.GetValueOrDefault(g.Key, g.Key)} {(double)g.Count() / bursts.Count:P0}").ToList();
-            text.Add($"  spell.mind：每场施法 {casts:F1} 次、伤害 {Mean(pairs.Select(p => p.Me.SpellDamage)):F0}，炸到：{(reach.Count > 0 ? string.Join("，", reach) : "什么都没有")}");
+            text.Add($"  法术：每场施法 {casts:F1} 次、伤害 {Mean(pairs.Select(p => p.Me.SpellDamage)):F0}，炸到：{(reach.Count > 0 ? string.Join("，", reach) : "什么都没有")}");
         }
+        if (pairs.Any(p => p.Me.ShieldSpent > 0)) text.Add($"  灵盾：每场挡下 {Mean(pairs.Select(p => p.Me.ShieldSaved)):F0} 点伤，花 {Mean(pairs.Select(p => p.Me.ShieldSpent)):F0} 灵力（来剑近身时按着右键）");
         for (int i = 0; i < pairs[0].Me.Talismans.GetArrayLength(); i++)
             text.Add($"  符咒 {i + 1}：每场触发 {Mean(pairs.Select(p => (double)p.Me.Talismans[i].GetArrayLength())):F1} 次");
         string hurt = HurtBy(pairs.Select(p => p.Me), n);

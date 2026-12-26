@@ -70,7 +70,7 @@ static class Kits
     {
         int code = Trials.Run(new[] { "check", kit });
         Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
-        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guard.Advice(Guard.Measure(Hands.Load(kit)), RightKey(kit))).Concat(Field.In(kit) ? Field.Advice(Field.Measure(kit, Sparring())) : Array.Empty<string>()) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
+        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guards(kit).Advice).Concat(Field.In(kit) ? Field.Advice(Field.Measure(kit, Sparring())) : Array.Empty<string>()) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
         return code == 0;
     }
 
@@ -107,11 +107,20 @@ static class Kits
             foreach (var (label, text) in Touch.Facts(w)) Console.WriteLine($"    {label}：{text}");
         }
         if (real.HasBody) Console.WriteLine($"  body.mind\n    移动：按着方向键时，{real.Obeys:P0} 的时间照着走，其余由功法接管");
-        var guard = Guard.Measure(Hands.Load(kit));
-        Console.WriteLine("  " + Guard.Fact(guard));
+        foreach (string f in Guards(kit).Facts) Console.WriteLine("  " + f);
         foreach (Dodge.Blows b in Dodge.Measure(Hands.Load(kit))) Console.WriteLine("  " + Dodge.Fact(b));
         if (Field.In(kit)) Console.WriteLine("  " + Field.Fact(Field.Measure(kit, Sparring())));
-        foreach (string m in Mismatches(kit, real).Concat(Guard.Advice(guard, RightKey(kit)))) Console.WriteLine("建议  " + m);
+        foreach (string m in Mismatches(kit, real).Concat(Guards(kit).Advice)) Console.WriteLine("建议  " + m);
+    }
+
+    /// <summary>What the right key keeps off, by a shield or by the weapons and the body.</summary>
+    static (List<string> Facts, List<string> Advice) Guards(string kit)
+    {
+        Loadout mine = Hands.Load(kit);
+        if (mine.Shield == null) { var g = Guard.Measure(mine); return (new() { Guard.Fact(g) }, Guard.Advice(g, RightKey(kit)).ToList()); }
+        var m = Ward.Measure(kit, Sparring());
+        bool hears = Ward.Hears(mine);
+        return (Ward.Facts(m, hears).ToList(), Ward.Advice(m, hears).Concat(Guard.Kind(RightKey(kit))).ToList());
     }
 
     static IEnumerable<string> Mismatches(string kit, Touch.Result real)
@@ -151,13 +160,19 @@ static class Kits
                 if (!code.Contains("held") && !Has("自动")) yield return $"{name}：没有用到 held，玩家按不按左键都一样。故意这样的话写一行“# 自动：…”";
                 else if (code.Contains("held")) foreach (string l in new[] { "左键", "松开" }) if (!Has(l)) yield return $"{name}：缺少一行“# {l}：…”，告诉玩家会发生什么";
                 bool byBody = Scripts(kit).Any(s => !IsWeapon(s) && File.ReadAllLines(s).Any(l => l.Split('#')[0].Split(' ').Contains("alt")));     // the right key may move the person instead
-                if (!code.Contains("alt") && byBody && !Has("右键")) continue;
+                if (!code.Contains("alt") && (byBody || Ward.Hears(kit)) && !Has("右键")) continue;
+                if (code.Contains("alt") && Ward.Hears(kit)) yield return $"{name}：右键已经管灵盾，剑也听右键的话，一撑盾剑就被叫回来，没法边护边打。去掉剑里的 alt";
                 if (!code.Contains("alt")) yield return Has("右键") ? $"{name}：写了右键的说明，但没有用到 alt" : $"{name}：没有用到 alt，按右键没有反应。右键是保护自己，写法见手册“右键护身”";
                 else if (!Has("右键")) yield return $"{name}：缺少一行“# 右键：…”，告诉玩家会发生什么";
             }
+            else if (name == Ward.ShieldFile)
+            {
+                if (code.Contains("held") ? !Has("右键") : !Has("自动")) yield return $"{name}：缺少一行“# {(code.Contains("held") ? "右键" : "自动")}：…”，告诉玩家盾什么时候撑起来";
+                if (Has("左键")) yield return $"{name}：这份文件里的 held 是右键，不是左键，说明写成“# 右键：…”";
+            }
             else
             {
-                string label = name == "body.mind" ? "移动" : name == "spell.mind" || name.StartsWith("field.") ? "施法" : "自动";
+                string label = name == "body.mind" ? "移动" : name.StartsWith("spell.") || name.StartsWith("field.") ? "施法" : "自动";
                 bool byKey = label == "自动" && new[] { ("held", "左键"), ("alt", "右键") }.Any(k => code.Contains(k.Item1) && Has(k.Item2));
                 bool deaf = name == "body.mind" && !code.Contains("stick");
                 if (!Has(label) && !byKey && !deaf) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
@@ -181,7 +196,7 @@ static class Kits
         foreach (string f in Scripts(kit))
         {
             string[] parts = Path.GetFileName(f).Split('.');
-            if (parts[0] is not ("body" or "field")) kinds[parts[0]] = parts[0].StartsWith("talisman") ? "talisman" : parts[0] == "spell" ? "spell" : parts[1];
+            if (parts[0] is not ("body" or "field" or "shield")) kinds[parts[0]] = parts[0].StartsWith("talisman") ? "talisman" : parts[0] == "spell" ? "spell" : parts[1];
         }
         string file = Path.Combine(kit, "looks.txt");
         string[][] rows = File.Exists(file) ? Rows(file) : Array.Empty<string[]>();
@@ -199,6 +214,7 @@ static class Kits
     /// <summary>Hands over a copy in which the two mouse buttons trade places, because the bench only ever presses the left one.</summary>
     public static void PressingRight(string kit, Action<string> use)
     {
+        if (Ward.Hears(kit)) throw new Stop($"{Name(kit)} 的右键是灵盾，不改变剑路。撑着护住多少，用 forge keys 看");
         if (!Scripts(kit).Any(f => Regex.IsMatch(Regex.Replace(File.ReadAllText(f), "#.*", ""), @"\balt\b"))) throw new Stop($"{Name(kit)} 没有用到 alt，按右键没有反应");
         string bench = Directory.CreateTempSubdirectory("forge-").FullName;
         try

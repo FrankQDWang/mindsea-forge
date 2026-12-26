@@ -22,9 +22,9 @@ static class Field
 
     public static bool In(string kit) => Directory.GetFiles(kit, "field.*.mind").Length > 0;
 
-    /// <summary>The engine's frame for this side. Somebody with a field needs time to see why it should go up.</summary>
+    /// <summary>The engine's frame for this side. Somebody with a field, a shield or a spell to feed needs time to see why.</summary>
     public static InputFrame Read(Arena w, int side, ref AgentPilot.Reaction reaction) =>
-        w.HasField(side) ? AgentPilot.Read(w, side, 1, reaction ??= new AgentPilot.Reaction()) : AgentPilot.Read(w, side);
+        w.HasField(side) || w.HasShield(side) || w.Charged(side) ? AgentPilot.Read(w, side, 1, reaction ??= new AgentPilot.Reaction()) : AgentPilot.Read(w, side);
 
     public static Result Measure(string kit, List<string> foes)
     {

@@ -35,7 +35,7 @@ static partial class Card
         .GroupBy(m => m.Groups[1].Value).ToDictionary(g => g.Key, g => g.Last().Groups[2].Value);
 
     static readonly string[] Befores = { "不按", "按住左键", "来剑点左键", "按住右键" };
-    static readonly string[] Deeds = { "按左键", "松左键", "按右键", "松右键", "后退", "上前", "去灵脉", "横移" };
+    static readonly string[] Deeds = { "按左键", "松左键", "按右键", "松右键", "后退", "上前", "去灵脉", "横移", "施法" };
     static readonly string[] Costs = { "多挨打", "少打中", "费灵力", "丢灵脉", "慢慢吃亏", "没区别" };
 
     static float Away(Arena w, int a, int b) => (w.B[a].P - w.B[b].P).Length();
@@ -171,7 +171,8 @@ static partial class Card
                     case "去灵脉": f.Move = Flat(W.Laws.Vein - W.B[Side].P); break;
                     case "横移": f.Move = Aside(W, Side); break;
                 }
-            (f.Held, f.Alt, f.Focus) = (left, right, 1);
+            if (rule.Do == "施法") f.Cast = Ward.Cast(W, Side, act);       // only when the card says so
+            (f.Held, f.Alt, f.Shield, f.Focus) = (left, right, right, 1);
             InputFrame g = AgentPilot.Read(W, 1 - Side);
             W.Step(Side == 0 ? f : g, Side == 0 ? g : f);
             Watch();
@@ -195,7 +196,7 @@ static partial class Card
                 case "去灵脉": f.Move = Flat(W.Laws.Vein - W.B[Side].P); break;
                 case "横移": f.Move = Aside(W, Side); break;
             }
-            (f.Held, f.Alt, f.Focus) = (l, r, 1);
+            (f.Held, f.Alt, f.Shield, f.Focus) = (l, r, r, 1);
             W.Step(Side == 0 ? f : g, Side == 0 ? g : f);
             Watch();
         }
@@ -304,9 +305,9 @@ static partial class Card
         }).ToArray();
 
         /// <summary>The better of the two ways that need no judgement: no keys at all, or the left one held down.</summary>
-        public (string Way, double[] Won) Mindless()
+        public (string Way, double[] Won) Mindless(string deed = "按左键")
         {
-            Rule Only(string before) => new((b) => false, before, "按左键", "", null, 1, 0, "没区别");
+            Rule Only(string before) => new((b) => false, before, deed, "", null, 1, 0, "没区别");
             double[] Play(string before) => Engine.Map(All, i => { Bout b = New(i, Only(before)); while (!b.W.Finished) b.Step(false); return b.Won; }).ToArray();
             double[] idle = Play("不按"), held = Play("按住左键");
             return held.Average() >= idle.Average() ? ("一直按住左键", held) : ("什么都不按", idle);
@@ -366,7 +367,7 @@ static partial class Card
             (v.AlwaysDoubt, v.ShiftDoubt) = (Math.Max(Matters, Doubt(heeded, always)), Math.Max(Matters, Doubt(heeded, shifted)));
             if (!closely) return v;
             v.Slow = hall.Heeding(rule, 2 * React).Average();
-            (v.Way, double[] plain) = hall.Mindless();
+            (v.Way, double[] plain) = hall.Mindless(rule.Do);       // a spell cast by nobody must not count as playing without keys
             (v.Mindless, v.Margin) = (plain.Average(), Math.Max(Matters, Doubt(heeded, plain)));
             if (known < plain.Length)
             {
@@ -389,7 +390,7 @@ static partial class Card
         if (!Hands.Fit(kit)) throw new Stop($"{Kits.Name(kit)} 还不能上场，先用 forge check 看原因");
         string[] when = { "敌剑出手", "敌剑没出手", "来剑", "我剑出手且敌剑出手", "剑离身大于4且敌剑出手", "剑离身小于3且敌剑没出手", "剑离敌小于4", "剑离敌大于8", "敌剑离身小于6", "相距小于10且敌剑离身小于6", "敌剑离身大于10", "相距小于6", "相距大于12", "灵力小于25", "灵力大于60", "敌灵力小于20", "血比对手多", "血比对手少" };
         // Many habits a few times, then the promising ones again in other fights: the best of many is partly luck.
-        var tries = from before in new[] { "按住左键", "来剑点左键", "不按" } from deed in Deeds from w in when
+        var tries = from before in new[] { "按住左键", "来剑点左键", "不按" } from deed in Deeds.Where(d => d != "施法" || Hands.Load(kit).Spell != null) from w in when
                     where deed != "松右键" && !(deed == "松左键" && before != "按住左键") && !(deed == "按左键" && before == "按住左键")
                     select $"{before}；{w}；{deed}；剑离身变近；没区别";
         List<(string Text, Verdict V)> Play(IEnumerable<string> texts, int rounds, int first)
@@ -473,10 +474,10 @@ static partial class Card
     public static string Unmeasured(string file) => Path.GetFileName(file) != FileName ? File.ReadAllText(file) :
         string.Join("\n", File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|详情|印记)[：:]")));
 
-    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording.</summary>
+    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording. Draft.13 only added shields and fed spells: other fights go as before.</summary>
     static string Seal(string kit, string claim)
     {
-        var all = new StringBuilder(Laws.Draft02.Version).Append('\n').Append(claim);
+        var all = new StringBuilder(File.Exists(Path.Combine(kit, Ward.ShieldFile)) || File.Exists(Path.Combine(kit, Ward.ChargeFile)) ? Laws.Draft02.Version : "0.2-draft.12").Append('\n').Append(claim);
         foreach (string f in Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal))
             all.Append('\n').Append(Path.GetFileName(f)).Append('\n').AppendJoin('\n', File.ReadAllLines(f).Select(l => string.Join(" ", l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries))).Where(l => l != ""));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())))[..12].ToLowerInvariant();

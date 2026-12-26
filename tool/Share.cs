@@ -18,7 +18,7 @@ static class Share
     public const string FromFile = "from.txt";
     const int Largest = 256 * 1024;
 
-    static readonly Regex Moves = new(@"^(\d{1,2}\.[a-z]+|body|spell|field\.(self|aim)|talisman[12]\.(self|spell|\d{1,2}))\.mind$");
+    static readonly Regex Moves = new(@"^(\d{1,2}\.[a-z]+|body|spell(\.charge)?|shield\.self|field\.(self|aim)|talisman[12]\.(self|spell|\d{1,2}))\.mind$");
     static readonly Regex Named = new(@"^[\p{L}\p{N}][\p{L}\p{M}\p{N}·_-]{0,19}$");
     static readonly Regex Reserved = new("^(con|prn|aux|nul|com[0-9]|lpt[0-9])$", RegexOptions.IgnoreCase);       // Windows can't make these folders
 
@@ -151,7 +151,7 @@ static class Share
 
     static string Contents(IEnumerable<string> files)
     {
-        string Kind(string f) => char.IsDigit(f[0]) ? "兵器" : f == "body.mind" ? "功法" : f == "spell.mind" ? "法术" : f.StartsWith("field") ? "场" : "符咒";
+        string Kind(string f) => char.IsDigit(f[0]) ? "兵器" : f == "body.mind" ? "功法" : f.StartsWith("spell") ? "法术" : f.StartsWith("shield") ? "灵盾" : f.StartsWith("field") ? "场" : "符咒";
         return string.Join("、", files.Where(f => f.EndsWith(".mind")).GroupBy(Kind).Select(g => $"{g.Count()} 件{g.Key}"));
     }
 
@@ -205,7 +205,7 @@ static class Share
             if (char.IsDigit(file[0])) Material.Find(file.Split('.')[1]);
             Mind mind = Mind.Compile(text);
             costs.Add(new(file, mind.Cost));
-            if (mind.IsTalisman != file.StartsWith("talisman")) return file + (mind.IsTalisman ? "：mindsea/3 只能用在符咒里，这里写 mindsea/2" : "：符咒第一行要写 mindsea/3");
+            if (mind.IsTalisman != (file.StartsWith("talisman") || file.StartsWith("shield"))) return file + (mind.IsTalisman ? "：mindsea/3 只能用在符咒和灵盾里，这里写 mindsea/2" : "：第一行要写 mindsea/3");
             return file.StartsWith("field") && mind.NotForFields is string odd ? $"{file}：场里没有 {odd}" : null;
         }
         catch (FormatException e) { return $"{file}：{e.Message}"; }

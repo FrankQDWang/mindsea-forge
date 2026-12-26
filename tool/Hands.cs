@@ -16,14 +16,15 @@ sealed class Hands
     /// <summary>The two mouse buttons as the game reads them, see PlayerControl in mindsea-arena.</summary>
     sealed class Keys
     {
-        int leftUntil, rightUntil;
+        int leftUntil, rightUntil, wardUntil;
         public bool LeftDown, RightDown;
         // The newer of two taps counts, but a key that is really held stays on, so both can be on together.
         public void TapLeft(int t) { leftUntil = t + Tap; rightUntil = 0; }
-        public void TapRight(int t) { rightUntil = t + Tap; leftUntil = 0; }
+        public void TapRight(int t) { rightUntil = t + Tap; leftUntil = 0; wardUntil = t + Ward.Tap; }
         public void DropTaps() { leftUntil = rightUntil = 0; }      // a tap was meant for the weapon in hand then
         public bool Left(int t) => LeftDown || t < leftUntil;
         public bool Right(int t) => RightDown || t < rightUntil;
+        public bool Shield(int t) => RightDown || t < wardUntil;
     }
 
     sealed class Way
@@ -99,6 +100,7 @@ sealed class Hands
         way.Press(this, w.Tick);
         f.Held = keys.Left(w.Tick);
         f.Alt = keys.Right(w.Tick);
+        f.Shield = keys.Shield(w.Tick);
         f.Focus = focus;
         return f;
     }

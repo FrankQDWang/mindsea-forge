@@ -27,6 +27,8 @@ sealed class Side
     public List<Weapon> Weapons { get; set; } = new();
     public int Casts { get; set; }
     public double SpellDamage { get; set; }
+    public double ShieldSaved { get; set; }
+    public double ShieldSpent { get; set; }
     public List<Burst> Bursts { get; set; } = new();
     public JsonElement Talismans { get; set; }      // lists of times in a duel, richer objects in a game record
     public double VeinHeld { get; set; }
