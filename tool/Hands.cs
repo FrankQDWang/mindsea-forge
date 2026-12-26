@@ -78,6 +78,7 @@ sealed class Hands
     double sawQi = 1;
     bool coming, noticed, saving;
     int next = -1, focus = 1;
+    AgentPilot.Reaction reaction;
 
     Hands(Way way, int seed) { this.way = way; random = new Random(seed); }
 
@@ -88,7 +89,7 @@ sealed class Hands
 
     InputFrame Read(Arena w, int side)
     {
-        InputFrame f = AgentPilot.Read(w, side);
+        InputFrame f = Field.Read(w, side, ref reaction);
         seen.Enqueue(w.Echo[side].Valid);
         bool now = seen.Count > React && seen.Dequeue();
         noticed = now && !coming;

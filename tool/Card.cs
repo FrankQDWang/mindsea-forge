@@ -150,7 +150,7 @@ static partial class Card
 
         public void Step(bool act)
         {
-            InputFrame f = AgentPilot.Read(W, Side);
+            InputFrame f = Field.Read(W, Side, ref reaction);
             seen.Enqueue(W.Echo[Side].Valid);
             bool now = seen.Count > React && seen.Dequeue();
             if (now && !coming) tapUntil = W.Tick + Act;
@@ -181,11 +181,12 @@ static partial class Card
         public int Level = 2;
         // What the person means to press, for conditions that remember it.
         public bool LeftWanted, RightWanted;
+        AgentPilot.Reaction reaction;
 
         /// <summary>One step with the keys as the weapon hears them. No name of a way to go leaves the body to its technique.</summary>
         public void Drive(bool l, bool r, string go)
         {
-            InputFrame f = AgentPilot.Read(W, Side), g = Hands.Rival(W, 1 - Side, Level);
+            InputFrame f = Field.Read(W, Side, ref reaction), g = Hands.Rival(W, 1 - Side, Level);
             V to = W.B[1 - Side].P - W.B[Side].P;
             switch (go)
             {
@@ -472,10 +473,10 @@ static partial class Card
     public static string Unmeasured(string file) => Path.GetFileName(file) != FileName ? File.ReadAllText(file) :
         string.Join("\n", File.ReadAllLines(file).Where(l => !Regex.IsMatch(l.Trim(), "^(实测|详情|印记)[：:]")));
 
-    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording.</summary>
+    /// <summary>Changes with the laws, the moves and what the card claims, not with the wording. Draft.11 only added fields: other fights go as before.</summary>
     static string Seal(string kit, string claim)
     {
-        var all = new StringBuilder(Laws.Draft02.Version).Append('\n').Append(claim);
+        var all = new StringBuilder(Field.In(kit) ? Laws.Draft02.Version : "0.2-draft.10").Append('\n').Append(claim);
         foreach (string f in Directory.GetFiles(kit, "*.mind").OrderBy(f => f, StringComparer.Ordinal))
             all.Append('\n').Append(Path.GetFileName(f)).Append('\n').AppendJoin('\n', File.ReadAllLines(f).Select(l => string.Join(" ", l.Split('#')[0].Split((char[])null, StringSplitOptions.RemoveEmptyEntries))).Where(l => l != ""));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString())))[..12].ToLowerInvariant();

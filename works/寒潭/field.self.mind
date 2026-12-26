@@ -1,0 +1,10 @@
+mindsea/2
+# 身边一团寒气，往里冲的变慢，往外的不拦
+# 施法：身边起一团寒气，来剑飞进来就变慢
+coming dot vel home
+nil num 0
+inward lt nil coming
+much num -20
+slow scale vel much
+chill select inward slow zero
+push chill

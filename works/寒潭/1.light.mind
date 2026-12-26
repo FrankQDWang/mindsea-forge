@@ -1,0 +1,41 @@
+mindsea/2
+# 轻剑：自己追着对手刺，不用瞄准
+# 左键：点一下刺一剑，按住就连着刺
+# 松开：这一下刺完，再停到头顶
+# 右键：按住，剑自动护身，哪边来剑挡哪边
+speed num 16
+range len foe
+# 先升到和对手一样高，再从侧面刺
+tall dot foe up
+rise scale up tall
+route add foe rise
+toward unit route
+rush scale toward speed
+cut add rush drift
+# 离对手够远、灵力够，才起下一剑，碰到为止
+room num 3
+far lt room range
+low num 0.2
+rich lt low qi
+ready both far rich
+armed both ready held
+touch num 0.7
+mark len r0
+still lt touch mark
+go either armed still
+flag select go foe zero
+save0 flag
+# 剑停的地方：平时在头顶；右键按着就赶到来剑那一侧，紧贴着人挡
+threat select incoming offset aim
+way unit threat
+side select alt way up
+spot add home side
+gain num 14
+dash scale spot gain
+slow select alt dash spot
+rest add slow pilot
+want select go cut rest
+wish select alt rest want
+error sub wish vel
+force scale error gain
+push force

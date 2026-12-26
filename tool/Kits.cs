@@ -64,7 +64,7 @@ static class Kits
     {
         int code = Trials.Run(new[] { "check", kit });
         Console.WriteLine("运算行数 " + string.Join("，", Scripts(kit).Select(f => $"{Path.GetFileName(f)} {Steps(f)}")) + "，每个文件最多 32");
-        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guard.Advice(Guard.Measure(Hands.Load(kit)), RightKey(kit))) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
+        foreach (string h in Habits(kit).Concat(Looks(kit)).Concat(Card.Advice(kit)).Concat(code == 0 ? Mismatches(kit, Touch.Measure(kit)).Concat(Guard.Advice(Guard.Measure(Hands.Load(kit)), RightKey(kit))).Concat(Field.In(kit) ? Field.Advice(Field.Measure(kit, Sparring())) : Array.Empty<string>()) : Array.Empty<string>())) Console.WriteLine("建议  " + h);
         return code == 0;
     }
 
@@ -103,6 +103,7 @@ static class Kits
         if (real.HasBody) Console.WriteLine($"  body.mind\n    移动：按着方向键时，{real.Obeys:P0} 的时间照着走，其余由功法接管");
         var guard = Guard.Measure(Hands.Load(kit));
         Console.WriteLine("  " + Guard.Fact(guard));
+        if (Field.In(kit)) Console.WriteLine("  " + Field.Fact(Field.Measure(kit, Sparring())));
         foreach (string m in Mismatches(kit, real).Concat(Guard.Advice(guard, RightKey(kit)))) Console.WriteLine("建议  " + m);
     }
 
@@ -149,7 +150,7 @@ static class Kits
             }
             else
             {
-                string label = name == "body.mind" ? "移动" : name == "spell.mind" ? "施法" : "自动";
+                string label = name == "body.mind" ? "移动" : name == "spell.mind" || name.StartsWith("field.") ? "施法" : "自动";
                 bool byKey = label == "自动" && new[] { ("held", "左键"), ("alt", "右键") }.Any(k => code.Contains(k.Item1) && Has(k.Item2));
                 bool deaf = name == "body.mind" && !code.Contains("stick");
                 if (!Has(label) && !byKey && !deaf) yield return $"{name}：缺少一行“# {label}：…”，告诉玩家会发生什么";
@@ -173,7 +174,7 @@ static class Kits
         foreach (string f in Scripts(kit))
         {
             string[] parts = Path.GetFileName(f).Split('.');
-            if (parts[0] != "body") kinds[parts[0]] = parts[0].StartsWith("talisman") ? "talisman" : parts[0] == "spell" ? "spell" : parts[1];
+            if (parts[0] is not ("body" or "field")) kinds[parts[0]] = parts[0].StartsWith("talisman") ? "talisman" : parts[0] == "spell" ? "spell" : parts[1];
         }
         string file = Path.Combine(kit, "looks.txt");
         string[][] rows = File.Exists(file) ? Rows(file) : Array.Empty<string[]>();

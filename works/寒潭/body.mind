@@ -1,0 +1,25 @@
+mindsea/2
+# 听你指挥；你不动时去台中央占灵脉，来剑时横向让开
+# 移动：听方向键，松手占灵脉，来剑自己躲
+across cross up vein
+circle unit across
+dist len vein
+keep num 1.46
+gap minus dist keep
+toward unit vein
+pull scale toward gap
+roam add circle pull
+size len stick
+some num 0.1
+idle lt size some
+walk select idle roam stick
+line unit relative
+depth dot offset line
+nearest scale line depth
+away sub nearest offset
+dodge unit away
+inside num 3.5
+nearer lt dist inside
+safe both incoming nearer
+move select safe dodge walk
+push move
